@@ -1,1 +1,1 @@
-package android.graphics; public class Canvas { public Canvas(Bitmap b){} public void drawText(String s, float x, float y, Paint p){} }
+package android.graphics; public class Canvas { public Canvas(Bitmap b){} public void drawRect(float l, float t, float r, float b, Paint p){} public void drawText(String s, float x, float y, Paint p){} public void drawCircle(float x, float y, float r, Paint p){} public void drawArc(float l, float t, float r, float b, float start, float sweep, boolean center, Paint p){} }

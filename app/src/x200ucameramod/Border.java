@@ -33,6 +33,7 @@ public final class Border {
     /** The camera's state changed (main thread). */
     public static void state(f cover, StateType s) {
         try {
+            Flash.area(cover.A.getPreviewArea());
             boolean show = (s == StateType.StateRecording || s == StateType.StateRecordingResume || s == StateType.StateHitchcockRecording
                 || s == StateType.StateRecordingCapturing || s == StateType.StateRecordingCapturingFromPreview) && on();
             View v = cover.r.findViewWithTag(NAME);
@@ -46,7 +47,7 @@ public final class Border {
 
     /** The preview moved or changed its size. */
     public static void area(f cover, Rect area) {
-        try { View v = cover.r.findViewWithTag(NAME); if (v != null) place(v, area); } catch (Throwable t) { Log.w(TAG, "border area", t); }
+        try { Flash.area(area); View v = cover.r.findViewWithTag(NAME); if (v != null) place(v, area); } catch (Throwable t) { Log.w(TAG, "border area", t); }
     }
 
     private static View create(f cover) {

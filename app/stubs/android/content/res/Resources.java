@@ -1,1 +1,1 @@
-package android.content.res; public class Resources { public android.util.DisplayMetrics getDisplayMetrics(){return null;} }
+package android.content.res; public class Resources { public android.util.DisplayMetrics getDisplayMetrics(){return null;} public android.graphics.drawable.Drawable getDrawable(int id, Theme t){return null;} public int getIdentifier(String n, String t, String p){return 0;} public int getDimensionPixelSize(int id){return 0;} public class Theme {} }

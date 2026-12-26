@@ -14,18 +14,18 @@ import com.android.vcamera.backend.util.CameraNativeMetaUtil;
 import com.android.vcamera.core.vif.vcf.util.ReflectUtil;
 import java.lang.reflect.Method;
 
-/** x200u-camera-mod: Pro mode reads the rear sensors in 14-bit DCG at 4:3. Called from small hooks that app/build.py inserts. */
+/** x200u-camera-mod: Pro mode reads the sensors at 4:3, the rear ones in 14-bit DCG. Called from small hooks that app/build.py inserts. */
 public final class Pro {
     private static final String TAG = "x200u-camera-mod";
     private static final int BLACK = 1024, WHITE = 16368; // LYT-818 clips at 16368, HP9 at 16382
 
-    /** Rear Pro video at 1080p ("6") or 4K ("8"), up to 60 fps. 8K, 120 and 240 fps have no 14-bit sensor mode. */
+    /** Pro video at 1080p ("6") or 4K ("8"), up to 60 fps, front camera up to 30 fps. The sensors have no 4:3 mode for more. */
     private static boolean video(ISettingManager m) {
         try {
-            if (!"video_advanced".equals(m.getCurrentModuleId().getModuleId()) || m.getCurrentCameraId().isFront()) return false;
+            if (!"video_advanced".equals(m.getCurrentModuleId().getModuleId())) return false;
             String q = m.getSettingValueFromKey("pref_video_advanced_quality_key");
             String f = m.getSettingValueFromKey("pref_video_advanced_frame_rate");
-            return ("6".equals(q) || "8".equals(q)) && Integer.parseInt(f) <= 60;
+            return ("6".equals(q) || "8".equals(q)) && Integer.parseInt(f) <= (m.getCurrentCameraId().isFront() ? 30 : 60);
         } catch (Throwable t) { Log.w(TAG, "video", t); return false; }
     }
 

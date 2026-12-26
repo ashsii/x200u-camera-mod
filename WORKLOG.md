@@ -2,8 +2,8 @@
 
 A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
 
-**Last updated:** 2026-12-26 21:43 AEDT
-**State:** mounted (25 files), under the name x200u-camera-mod. **A red border shows around the picture while a video records, with a switch on the Pro features page** (goal 13), installed and tested. **Pro photo has the formats RAW+JPG, RAW (only the DNG) and JPG** (goal 12), installed and tested on 14, 35 and 85 mm. **The green picture in low light in Pro photo is fixed** on 14 and 35 mm (wrong black level, see [Black level](#black-level)). The colours now follow High Resolution. In the darkest parts at 1/1000 s some blue is left. **Still open: Pro video with LOG off on 35 mm is green in low light**, a related fault. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden, rear cameras only. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. No test files or driver logging are left on the phone. Not tested: hand-held High Resolution photos.
+**Last updated:** 2026-12-27 04:12 AEDT
+**State:** installed and tested on the phone: all 30 files, app 8ce64113 (80 hooks, since 04:03), `com.qti.chi.override.so` 91bedd96 (since 03:34). **The front camera is complete** (goals 14 to 18): button in the zoom bar, Pro photo in RAW, RAW+JPG and JPG, Pro video with and without LOG, open gate at 24, 25 and 30 fps, 16:9 at 60 fps, Flash mode, its own exposure settings for photo and video, its own default video quality, flash off after every switch, one-tap flash on the rear. Two crashes were found and fixed on the way, see [Front camera](#front-camera). Results: [Front camera, 2026-12-27](#front-camera-2026-12-27-0330-to-0412). Not tested: daylight, highlights in LOG, hand-held, 50 fps, the phone held sideways. Front RAW is 12-bit at 12.5 MP up to ISO 500 and 10-bit above, or 50 MP 10-bit in High Resolution, always from one shot. The rear cameras were checked again after the driver changes for the front. Logging is off. **A red border shows around the picture while a video records, with a switch on the Pro features page** (goal 13), installed and tested. **Pro photo has the formats RAW+JPG, RAW (only the DNG) and JPG** (goal 12), installed and tested on 14, 35 and 85 mm. **The green picture in low light in Pro photo is fixed** on 14 and 35 mm (wrong black level, see [Black level](#black-level)). The colours now follow High Resolution. In the darkest parts at 1/1000 s some blue is left. **Still open: Pro video with LOG off on 35 mm is green in low light**, a related fault. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. Not tested: hand-held High Resolution photos.
 
 ## Contents
 
@@ -35,6 +35,11 @@ What the user asked for, in order:
 11. The mod, its folder and all internal names are x200u-camera-mod (asked on 2026-12-26, 17:36).
 12. In Pro photo the old format "RAW", which saves a DNG and a JPG, is called **RAW+JPG**. A new format **RAW** saves only the DNG (asked on 2026-12-26, about 19:00).
 13. A red border around the view while any video is recording, with a setting to turn it on or off (asked on 2026-12-26, about 20:00).
+14. A front camera mode (asked on 2026-12-26, about 21:50): a button in the zoom bar, left of 14 mm (0.6x). It works with LOG video, and with RAW photos with as many bits as possible. In photo and video it has a Flash mode that turns the screen white (off again after every switch, see goal 17), with a white layer over the preview, but not the bar at the top, because the screen protector would lead that light into the lens. The front camera keeps its own exposure settings (EV, shutter, ISO, flash and so on), separate from the rear cameras and separate for photo and video.
+15. Open gate (full 4:3) video on the front camera too (asked on 2026-12-27, 00:07). The front sensor reads 4:3 (4080x3072) at up to 30 fps; at 50 and 60 fps it only offers 16:9 (3840x2160). The user agreed to 30 fps for now (02:48).
+16. A separate setting for the front camera under "Default video quality" (asked on 2026-12-27, 02:48).
+17. The flash goes back to off at every switch between photo and video and between front and rear (asked on 2026-12-27, after 03:05).
+18. A setting for photo mode: a tap on the flash button either opens vivo's menu with the flash options, or switches between "always on" and off with one tap (asked with goal 17).
 
 DCG (dual conversion gain) means the sensor reads each pixel at two gains and merges them. The result has 14 bits instead of 10, which adds four stops of highlight range.
 
@@ -86,7 +91,7 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 
 ## Limits
 
-- **No front camera.** Pro mode has none, so there are no selfies with the mod on. A request for the front camera opens the rear one.
+- **Front camera only in Pro photo and Pro video.** The sensor has 10 bits and no DCG. Open gate is limited to 30 fps, 50 and 60 fps are 16:9. In LOG it has 2 stops less room for highlights than the rear, and in near darkness it is noisy, with purple in the darkest parts at high ISO.
 - **8K, 120 and 240 fps** have no 14-bit sensor mode. They stay as stock.
 - **High Resolution** DNGs have 10 bits, because one 50 MP shot has no more in these sensors. One shot with 14 bits is what High Resolution off gives, at 12.5 MP. For the ways to more bits that were tried see [50 MP with more than 10 bits](#50-mp-with-more-than-10-bits).
 - **Default resolution DNGs open about 4 stops darker** than their JPG in an editor, because the 14 bits hold four more stops of highlights. High Resolution DNGs have 10 bits and open as on stock.
@@ -122,10 +127,17 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 - [x] Only Pro mode, mode bar hidden (goal 10).
 - [x] Formats RAW+JPG, RAW (only the DNG) and JPG in Pro photo (goal 12).
 - [x] Red border while recording, with a switch (goal 13).
+- [x] Front camera in Pro photo and Pro video (goal 14), see [Front camera](#front-camera).
+- [ ] Front camera, not tested: daylight and bright highlights in LOG (the 2 stops of room are only calculated), 50 fps, 25 fps at 4K, a photo while recording, the phone held sideways, faces.
+- [ ] Front camera in LOG: black is 5 of 255 lower than on 35 mm (LUT off 19 against 24, LUT on 8 against 10).
+- [x] Open gate on the front camera, 24 to 30 fps (goal 15). 60 fps open gate is not possible, the sensor has no such mode.
+- [x] Separate default video quality for the front camera (goal 16).
+- [x] Flash back to off when switching mode or camera (goal 17).
+- [x] Setting for the flash button in Pro photo: menu or one tap (goal 18). Not tested: that "Restore defaults" turns it off.
 - [ ] Red border, not tested: 85 mm, 24 to 50 fps, 8K, 120 and 240 fps, a phone call or full memory ending a recording, the front camera in the video window of another app.
 - [ ] Format RAW, not tested: the camera opened from the lock screen, the telephoto extender, a full memory, bracketing and interval shooting in High Resolution.
 - [ ] High Resolution on 85 mm, possible later, not asked for: one 200 MP shot summed to 50 MP gives 12-bit values, see [below](#50-mp-with-more-than-10-bits).
-- [x] Flash with RAW in Pro photo (goal 9). With manual ISO or shutter the flash stays off, as stock.
+- [x] Flash with RAW in Pro photo (goal 9). Flash and manual ISO exclude each other, as stock: turning the flash on sets ISO back to automatic (seen on 2026-12-27 with ISO 400, from the menu and with one tap).
 - [ ] High Resolution, not tested: bracketing, interval shooting, teleconverter.
 - [ ] Camera driver crash with Rawr open, 2026-12-26 04:03:11 (`tombstone_28`): null pointer in `com.qti.chi.override.so`, reached from `ChiFeature2RealTimeMCX::SubmitRequestHandler`. Both files are patched by the mod. Rawr had been open for about 35 s in 4096x3072 RAW. Rawr was opened again for 42 s at 04:10 and then left the same way, without a crash. Not known whether it also happens on stock.
 - [ ] Test with the telephoto extender, with other camera apps, and with a SuperRAW setting saved before the mod was installed. The RAWR app took photos at 19:40 with the mod mounted, nothing more was checked.
@@ -134,21 +146,25 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 
 ### Files that are replaced
 
-25 files are covered by bind mounts. Nothing is written to the system or vendor partitions. The list with checksums is [targets.txt](targets.txt).
+28 files are covered by bind mounts, 30 with the version that is built but not installed yet. Nothing is written to the system or vendor partitions. The list with checksums is [targets.txt](targets.txt).
 
 | File | Change | Made by |
 |---|---|---|
-| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, formats RAW+JPG and RAW, red border while recording, only Pro mode | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Raw.java](app/src/x200ucameramod/Raw.java), [Border.java](app/src/x200ucameramod/Border.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java) |
+| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, formats RAW+JPG and RAW, red border while recording, only Pro mode, front camera, flash off after a switch, one-tap flash | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Raw.java](app/src/x200ucameramod/Raw.java), [Border.java](app/src/x200ucameramod/Border.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java) |
 | `libcamxofehwl.so`, `libcamxhwlipedriver.so`, `libeis_process.so` | Steps that can be switched off in LOG | [iq_patcher.py](driver/iq_patcher.py) |
 | `com.qti.sensormodule.*.bin` (5) | 14-bit modes made full 4:3, plus the added copies with normal gain limits | [sensor_43.py](driver/sensor_43.py), then [plain_modes.py](driver/plain_modes.py) |
-| `PD2454.json` | Pro photo and Pro video choose the added modes. High Resolution keeps the stock mode on all lenses | [patch_selector.py](selector/patch_selector.py) |
-| `libvivo.vas.adapter.vcf.so` | High Resolution with RAW takes one 50 MP frame at every ISO | [vas_patcher.py](driver/vas_patcher.py) |
+| `PD2454.json` | Pro photo and Pro video choose the added modes. High Resolution keeps the stock mode on all lenses. The front camera keeps vivo's 10-bit modes | [patch_selector.py](selector/patch_selector.py) |
+| `libvivo.vas.adapter.vcf.so` | High Resolution with RAW takes one 50 MP frame at every ISO. Front camera with RAW at default resolution: one 50 MP frame up to ISO 500 | [vas_patcher.py](driver/vas_patcher.py) |
 | `com.qti.sensor.*.so` (3) | Correct gain for the added modes | [gain_patcher.py](driver/gain_patcher.py) |
 | `com.qti.feature2.gs.sm8750.so` | Pro video uses the image tuning of the matching stock mode | [tune_patcher.py](driver/tune_patcher.py) |
 | `com.qti.tuned.pd2454_imx06c.bin`, `..._imx06c_wide.bin` | Right black level for the added 14-bit modes on 35 and 14 mm | [black_patcher.py](driver/black_patcher.py) |
 | `com.qti.feature2.generic/rtmcx.sm8750.so` | Internal RAW stream is 16-bit when LOG is off | [raw16_patcher.py](driver/raw16_patcher.py) |
 | `libvcf_platform.so` | Tells the photo engine that Pro RAW is 14-bit | [rawbits_patcher.py](driver/rawbits_patcher.py) |
-| `libvcf_configure.so` | 4080-wide video uses the 3840 pipeline, so photos while recording work | [qsol_patcher.py](driver/qsol_patcher.py) |
+| `libvcf_configure.so` | 4080-wide video uses the 3840 pipeline, so photos while recording work. Pro photo on the front camera uses vivo's front stream map | [qsol_patcher.py](driver/qsol_patcher.py) |
+| `com.qti.tuned.pd2454_s5kjn1.bin` | Front camera: image tuning for LOG added | [fronttune_patcher.py](driver/fronttune_patcher.py) |
+| `com.qti.feature2.rtpostproc.sm8750.so`, and parts of `com.qti.chi.override.so`, `com.qti.feature2.gs.sm8750.so`, `com.qti.feature2.rtmcx.sm8750.so` | Front camera: vivo's LOG pipeline and its tuning also for a sensor without DCG | [frontlog_patcher.py](driver/frontlog_patcher.py) |
+| `libvivo.vaf.algo.loglut.so`, `liblog_lut.so` (not installed yet) | Front camera: the LOG curve is read at 1/4 of the RAW value | [loglut_patcher.py](driver/loglut_patcher.py) |
+| `libvcf_features.so` | RAW photos from the front camera: unpacked for the DNG, 50 MP frames sorted into the normal colour pattern or summed to 12 bits | [driver/front/](driver/front/) |
 | `tuning_s5khp9sp_pdlib/vivohaf.so` | 85 mm autofocus tables extended to the added modes | [pdaf_patcher.py](driver/pdaf_patcher.py) |
 | `com.qti.chi.override.so`, `com.qti.chiusecaseselector.so` | 14-bit RAW output port, from the RAWR DCG guide | [dcg14/](dcg14/) |
 
@@ -269,12 +285,98 @@ Stock has one setting, `pref_video_advanced_eis`. The app reads it for the digit
 | Place in the app | What happens |
 |---|---|
 | `SettingBusinessContext.filterBottomOrMoreModule` | only Pro stays in the mode bar's list, the list for "More" is empty |
-| `SettingManager.changeSetting`, `batchChange`, `changeSettingOnCameraActivityPause` | a change to another mode or to the front camera is ignored |
+| `SettingManager.changeSetting`, `batchChange`, `changeSettingOnCameraActivityPause` | a change to another mode is ignored |
 | `SettingBusinessContext.createModuleInfo` | every mode the app starts in goes through here. Video modes become Pro video, all others Pro photo |
-| `SettingEventProcessor.parseCamera` | always the rear camera |
 | `ModeIndicatorView` | the bar is invisible (its space stays empty) and swipes on the picture do nothing |
 
 If the camera was opened by another app for a photo or video (`isCaptureIntent`, `isVideoIntent`), none of this acts.
+
+### Front camera
+
+In progress. The sensor is a Samsung S5KJN1. Its driver file (`com.qti.sensormodule.pd2454_s5kjn1.bin`) has these modes, all 10-bit RAW. There is no 12- or 14-bit mode and no DCG:
+
+| Mode | Size | Fastest |
+|---|---|---|
+| 0 | 8160x6144 | 10 fps |
+| 1 | 4080x3072 | 30 fps |
+| 2 | 4080x2616 | 30 fps |
+| 3 | 4080x2296 | 30 fps |
+| 4 | 3840x2160 | 60 fps |
+| 5, 6 | 2040x1536, 2040x1136 | 30 fps |
+
+So 4:3 video from the front is limited to 30 fps by the sensor. Vivo's rules already choose mode 1 for the front camera when the video is 4:3 (`"Type": "Ratio", "==1333"`), and mode 2 when it is 16:9.
+
+[Front.java](app/src/x200ucameramod/Front.java), hooked in by [build.py](app/build.py):
+
+| Place in the app | What happens |
+|---|---|
+| `FeatureConfig_meat_PD2454.isSupportModule` | says yes for Pro photo and Pro video on the front camera |
+| `VCameraInfo.C` (camera library) | the front camera's list of modes gets `Advance` and `VideoAdvanced` |
+| `SettingSharePreference` (read, write, remove) | stock keeps EV, shutter, ISO, focus, white balance, metering and LOG once per mode, for front and rear together. On the front camera they now go under a mode name of their own, `advanced_x200u_front` and `video_advanced_x200u_front`. Stock ignores these names. Flash, video resolution and frame rate were already separate for front and rear |
+| `SettingGroupsManager.onCameraFacingChange` | these settings are read again when the camera changes |
+| `circlegroup.a` (zoom bar) | the button, and a bar with the rear lenses while the front camera is in use |
+
+| `b2.D` (camera library) | the library drops every setting that is not in a list for the camera and mode. For the front camera that list has no entry for Pro, so EV, shutter and ISO never reached the driver. In Pro the front camera now gets the list of the rear cameras |
+
+Three things in the driver also had to change:
+
+1. **Stream map.** The driver has a list of internal streams per scene. For Pro photo (UI mode 16) `fitCameraSceneMode` in `libvcf_configure.so` always takes scene 0x600, whose streams belong to the wide, ultrawide and tele camera. On the front camera all of them are dropped, so the sensor had no output. The app gave up after 5 seconds ("open camera time out"). Now a front session takes scene 0x100, the same as vivo's front photo mode ([qsol_patcher.py](driver/qsol_patcher.py)). Rear sessions are unchanged.
+2. **Sensor mode.** `PD2454.json` asked for a 14-bit 4:3 mode. The front sensor has none and the driver then fell back to mode 0 (8160x6144 at 10 fps). Its frames do not fit the 12.5 MP buffer and the camera service crashed (`tombstone_02`, "grallocBufferSize 15728640 is less than TotalSize 62914560"). Now camera 1 uses `PHOTO` (mode 1, 4080x3072, 30 fps) in Pro photo and `4k60` (mode 4) in Pro video at 50 and 60 fps ([patch_selector.py](selector/patch_selector.py)). At 30 fps vivo's table already has a front rule.
+3. **RAW photos.** The first DNG held only zeros. The front sensor delivers packed 10-bit data (format 0x25), the DNG buffer is 16-bit (0x20), and vivo's `ImageBuffer::copyBuffer` in `libvcf_features.so` refuses to copy between the two ("imageFormat mismatch: 0x25 -> 0x20"). [copy.c](driver/front/copy.c) replaces that one call: it unpacks the data, and hands every other case to vivo's function. Built by [build.sh](driver/front/build.sh). [test_copy.py](driver/front/test_copy.py) runs it in an emulator: right values at 4080 and 8160 pixels width, nothing written past the end of a row or the picture.
+
+**RAW with as many bits as possible.** The sensor only sends 10 bits. In its 50 MP mode the colours come in groups of 2x2 pixels of the same colour (quad Bayer). Summing each group in one shot gives real 12-bit values at 12.5 MP. Measured on the same scene, noise in the dark in 10-bit codes:
+
+| ISO | 12.5 MP mode (10 bits) | 50 MP summed (12 bits) | Better |
+|---|---|---|---|
+| 72 (the lowest) | 0.58 | 0.32 | summed, by 0.85 stops |
+| 6400 | 3.6 | 6.9 | 12.5 MP mode, by 0.94 stops |
+
+Brightness is the same in both (ratio 0.97 to 0.99). By a simple noise model the two are equal near ISO 530, so:
+
+| Front Pro photo with RAW | Up to ISO 500 | Above |
+|---|---|---|
+| default resolution | one 50 MP shot, summed: 12.5 MP, 12-bit | one 12.5 MP shot, 10-bit |
+| High Resolution | one 50 MP shot, 10-bit | the same |
+
+The DNG of the summed shot uses the levels of the rear 14-bit DNGs (black 1024, white 16368), so its values go in steps of 4. The price of the 50 MP readout: the sensor takes about 100 ms to read a frame (12.5 MP: 33 ms at most), so fast movement is skewed more, and the photo starts about 0.4 s later.
+
+How it is done:
+
+- `PD2454.json`: vivo's Pro rules never let the front camera change to its 50 MP mode. Added the rule that vivo's own photo mode has (`SCENARIO` 2 gives `REMOSAIC`).
+- `Iq.raw50` in the app asks for the 50 MP frame (`advance_fullsize`) and sets `debug.x200u-camera-mod.raw50` to 2 and `debug.x200u-camera-mod.front` to 1. `CameraTarget.abortBufferForDngType` would drop the 12.5 MP buffer after a 50 MP frame, so it is switched off for these sessions.
+- [vas_patcher.py](driver/vas_patcher.py): with 2, a manual ISO of the photo decides. vivo compares the ISO of the preview, which runs with a short shutter speed and more gain when the photo has a long one.
+- [copy.c](driver/front/copy.c) sums or sorts. Sorting gives the normal pattern G R / B G: green is interpolated along the direction with less change, red and blue follow from the colour difference. The JPG chain needs the sorted frame too, otherwise the JPG is purple with a mosaic. Sorting takes 26 to 40 ms, summing 4 to 15 ms. [test_sort.py](driver/front/test_sort.py) runs the same code on the phone outside the camera: sums exact, nothing written past a line, 48.8 dB against a known picture (only swapping pixels: 44.3 dB).
+
+**Automatic exposure was stuck** at ISO 250 and 1/60 s in the first builds. Cause: the dropped settings in the table above. The driver takes any shutter speed and ISO in a request as manual values, and without the app's "automatic" (0 and 0) the preset 1/60 s and ISO 250 stayed in. Fixed by the hook in `b2.D`.
+
+**LOG on the front.** vivo's LOG pipeline only starts for cameras with DCG and two exposures. Four things were needed, all only for camera 1:
+
+1. *Input.* The pipeline takes its RAW frame over a link and from a port that the front does not have. `frontlog_patcher.py override` and `gs` connect it to the port that exists. Without this the camera service crashed (`tombstone_03`).
+   *Crash after LOG, fixed 2026-12-27.* Going from front LOG video to front Pro photo crashed the camera service (`tombstone_04`, 03:31:20, null pointer in `vcf::BufferQueue::notifyRdiRtReqSubmit`). vivo's driver sets `m_enableDCG14bitOfflinePreview` in a LOG session but does not clear it in the next session without LOG (`m_IsLog2` is cleared). On the rear that does no harm. The front changes above check only that flag, so they stayed on: the RAW stream came in format 0x144 instead of 0x25 and vivo's code made no buffers for it. Now `frontlog_patcher.py override` clears the flag for camera 1 at the start of every session without LOG. Tested 03:34 to 03:35: 4 switches between front LOG video and front Pro photo, no crash.
+2. *Tuning.* The front's tuning file has no set for LOG, so normal tone curves came on top of the LOG curve (black at 180 of 255). `fronttune_patcher.py` adds one: 23 modules, tone mapping off, colour tables from the 35 mm LOG set, colour matrix calculated for this sensor, black level changed from 480 + x to 0 + (480 + x), because the first LOG step subtracts only the second part. `frontlog_patcher.py rtpp` and `gs` make the driver choose it.
+3. *Room for highlights.* On the rear cameras vivo's exposure control takes 16 times less gain in LOG and leaves 4 stops above normal white. On the front, white sat at the end of the range. Now the app asks for 2 stops less exposure (EV -2 in automatic, manual ISO divided by 4), and `loglut_patcher.py` reads the curve at 1/4 of the RAW value. The ISO on the screen is the one that gives the same brightness as on the rear, the sensor runs at a quarter of it. Cost by the noise measured on 2026-12-26: 0.3 to 0.7 stops in the shadows at ISO 800, nearly nothing from ISO 1600. Preview and clips on the phone have the right brightness; the room for highlights itself was not measured.
+4. *How the curve library knows the camera.* The app sets `debug.x200u-camera-mod.frontlog` when a session starts. The wrapper `libvivo.vaf.algo.loglut.so` reads it and leaves the shift (0 or 2) in an unused word of `liblog_lut.so`, whose loop fills the table for the graphics chip once per session. The frame size could not be used, 85 mm also delivers 4080x3072. The small program for the graphics chip was left alone, because compiled copies of it are kept in `/data/vendor/camera`.
+
+**Open gate on the front (goal 15).** `Pro.video()` now also says yes for the front camera at up to 30 fps: 4080x3072 (4K) or 1920x1440 (1080p). At 50 and 60 fps it stays 16:9. 8K, 120 and 240 fps are greyed out in the front camera's menu, the sensor cannot do them.
+
+**Own default video quality (goal 16).** Stock keeps one "Default video quality" per mode and has a second line for the front camera only in the normal video mode. Pro video now shows the same two lines, rear and front. The front one is stored under `pref_multi_video_front_quality_fps_default_value`, a key that belongs to a mode that is off. Choices: 1080p and 4K at 24, 25, 30, 50 and 60 fps, first value 4K at 30 fps.
+
+**Flash mode.** [Flash.java](app/src/x200ucameramod/Flash.java). The app's flash button switches it on the front camera with one tap. It is off again after every switch, see [Flash off after every switch](#flash-off-after-every-switch). While it is on:
+
+- everything below the top bar (from 312 of 2376 pixels) is white, and 75 % white lies over the picture, so the picture can still be seen;
+- the top bar stays dark, also when the picture is 16:9 and starts higher up;
+- the controls are drawn with light and dark swapped, so they can be seen on white. The thumbnail is not changed;
+- the screen runs at full brightness, and goes back afterwards. The app sets its own brightness when the user leaves it, so `Flash.light()` compares with the real value of the window each time.
+
+It is light only: nothing of it is in the photo or video. vivo's own front flash is not used.
+
+**Staying on the front camera.** Switching between Pro photo and Pro video went back to the rear (seen on 2026-12-26 at 23:48:29). The app has a second list of modes per camera (`isSupportModuleForFacing`), Pro was missing there. Fixed and tested.
+
+**Zoom value.** `CameraTypeZoomManager.getRealSupportCameraType` has no list of lenses for the front camera in Pro, so the app refused every zoom value and showed "Failed to open camera" for about 2 s after each clip and after a change from rear to front. `Front.lenses()` returns "Master".
+
+**Place of the bar.** vivo's lens bar is 48 dp high and aligned to the bottom, the front camera's was 28 dp and sat 22 pixels lower. It now has 10 dp of space above and below.
+
+**Crash at start on the front camera (2026-12-27, 03:17).** The same list also made the app start on the rear camera whenever the front one had been used last. With Pro in the list the app now starts on the front, and crashed 4 of 4 times (`NullPointerException` in `BaseZoomModelImpl.supportZoom`, no zoom range). Cause, from the code: at a start in Pro video with LOG on, `doGetCameraTypeByIntent` returns the ultrawide lens ("Wide") if the default lens is 0.6x, which is fixed for this phone, and does not check the facing. The front camera only has "Master", so there is no zoom range for it. Fix: `Front.lens()` in `VivoCharacteristicsManager.getCameraIdInfo`, where every camera entry is made, always gives the front camera "Master" in Pro. Log line: `front lens instead of Wide`. Tested 03:30: the app starts on the front in Pro video with LOG on, no crash, log line present.
 
 ### High Resolution photos
 
@@ -457,6 +559,23 @@ The format menu in Pro photo has three entries: RAW+JPG, RAW and JPG. Code: [Raw
 - The switch "Red border while recording" is on the Pro features page under "Audio level", saved as `border` in `x200u_camera_mod_iq.xml`, on by default. "Restore defaults" turns it on.
 - The border is only on the screen, the recorder never sees it.
 
+### Flash off after every switch
+
+Goal 17, built and tested on 2026-12-27. Stock remembers the flash separately for photo and video and for front and rear, and its first value in photo is "Auto". Now every switch between Pro photo and Pro video, or between front and rear, sets it to off.
+
+- Place: `SettingGroupsManager.onCameraModuleChange`, which runs after the new mode is set and before the app applies its settings. So the flash should not light up for a moment first. `Flash.switched()` writes "0" to `pref_camera_flashmode_key` and `pref_camera_video_flashmode_key` for front and rear, lets both reload, and turns the white screen of the front camera off.
+- Changing between 14, 35 and 85 mm, or leaving the app and coming back, is not a switch and keeps the flash. The white screen is never stored, so it is also off after the app was closed completely.
+- Log line: `flash off, <before> to <after>`.
+
+### One-tap flash in photo mode
+
+Goal 18, built and tested on 2026-12-27. Switch "One-tap flash in photo mode" on the Pro features page, below "Red border while recording". Saved as `one_tap_flash` in `x200u_camera_mod_iq.xml`, off by default. "Restore defaults" turns it off.
+
+- Off: the flash button opens vivo's menu (Auto, Turn on, Always on, Off).
+- On: one tap switches between "Always on" (steady light, value 3) and off. If the flash is at Auto or "Turn on" from the menu, the first tap turns it off.
+- `Flash.oneTap()` is called in `FlashPresenter.b`, at the place where the app would open its menu. vivo's checks (low battery, heat) come before that. With a manual ISO the flash does turn on, and vivo's app sets ISO to automatic 3 ms later. The menu does the same.
+- Only Pro photo on the rear cameras. Pro video has only on and off and already switches with one tap on stock. On the front camera a tap always switches the white screen.
+
 ### Flash with RAW
 
 Stock forces the flash off while RAW is on, and sets the format to JPG when the flash is switched on. [build.py](app/build.py) removes both rules (`FlashRuleState`, `ProRawRuleState`, `RawRuleSate`) and lets RAW follow the JPG rule on the telephoto lens (`FlashAddition.isNotNeedSpecialFlashDeal`). On 85 mm the flash goes off when switching to that lens, as with JPG, and can be switched on again there.
@@ -504,7 +623,13 @@ $U selector/patch_selector.py dcg14/stock/etc/PD2454.json driver/stage/etc/PD245
 ../rawr-x200u/.rawr-tools/uv/uv.exe run --no-project --with keystone-engine python driver/vas_patcher.py driver/work/vas/libvivo.vas.adapter.vcf.so driver/stage/libvivo.vas.adapter.vcf.so 0x12ee00
 $U driver/black_patcher.py driver/work/tuned driver/stage/camera   # black level of the added modes, checks its input
 $U driver/tune_patcher.py driver/work/tunelibs driver/stage; $U driver/test_tune.py driver/work/tunelibs driver/stage
-bash app/build.sh                                                # rebuild the app, about 2 minutes
+(cd .. && bash x200u-camera-mod/driver/front/build.sh)            # libvcf_features.so (front RAW); test: driver/front/test_sort.py
+K="../rawr-x200u/.rawr-tools/uv/uv.exe run --no-project --with keystone-engine --with capstone --with pyelftools python"
+$K driver/frontlog_patcher.py override|gs|rtpp|rtmcx <in> <out>   # LOG pipeline for the front camera
+../rawr-x200u/.rawr-tools/uv/uv.exe run --no-project --with numpy python driver/fronttune_patcher.py driver/work/tuned/com.qti.tuned.pd2454_s5kjn1.bin driver/work/tuned/com.qti.tuned.pd2454_imx06c.bin driver/stage/camera/com.qti.tuned.pd2454_s5kjn1.bin
+$K driver/loglut_patcher.py driver/work/loglut driver/work/loglut/out   # then copy both files to driver/stage
+$U driver/test_loglut.py driver/work/loglut/liblog_lut.so driver/work/loglut/out/liblog_lut.so driver/work/loglut/Log_LUT.txt   # the table loop, stock against patched
+bash app/build.sh                                                # rebuild the app, about 1 minute
 bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also copies the app
 ```
 
@@ -514,6 +639,7 @@ bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also c
 |---|---|
 | `scripts/shot.sh <zoom x>...` | Pro photo with each zoom button (427, 526, 650), reports sensor mode and crashes |
 | `scripts/hr.sh` | Functions for High Resolution: `hron`, `hroff`, `pick` (tap a menu item by name), `ui` (what is on screen), `hrshot <label> <zoom x>` (one photo, pulls the files, lists crashes) |
+| `scripts/front.sh` | Functions for the front camera (loads the other scripts itself): `bld` builds the app, puts it on the phone and opens the camera, `tofront` taps the button and fetches the driver log, `cams` lists the open cameras with their streams, `lev` gives the brightness of screenshots ([lev.py](scripts/lev.py)), `flog`, `shotf`, `dlogon`, `dlogoff` |
 | `scripts/border.sh` | Functions for the red border: `bshot <label> [seconds] [commands]` records a clip with screenshots before, during and after, `bset` taps the switch in the settings, `pv` and `pp` go to Pro video and Pro photo, `blog` prints the log lines. Source it after `lab.sh`, `hr.sh` and `fmt.sh` |
 | `scripts/fmt.sh` | Functions for the photo formats: `fmt both`, `raw` or `jpg` picks one in the menu, `fshot <label> [seconds] [taps]` takes photos and counts the new DNG and JPG files, `galbtn` prints the file the gallery button opens, `fquick` taps it right after the shutter. Source it after `lab.sh` and `hr.sh` |
 | `scripts/hrinfo.py`, `scripts/hrcmp.py` | Size, levels, ISO of DNG and JPG files. Detail and brightness of several JPGs side by side |
@@ -545,6 +671,72 @@ bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also c
 `hr.sh` also has `res def` and `res hr` (switch the resolution and check with the sensor mode that it took), `wbset` and `wbset auto` (fixed white balance and back) and `lens 14`, `35` or `85`.
 
 ## Test results
+
+### Front camera, 2026-12-27, 03:30 to 04:12
+
+Dim room, phone lying on the desk, front camera towards the ceiling, rear cameras close to the desk. Final build: app 8ce64113, `com.qti.chi.override.so` 91bedd96. The app was rebuilt four times during the tests (e07a265d, b363203a, 74846501, 8ce64113); after the last two only the start, the lens bar, Flash mode, one clip and the flash with manual ISO were tested again. Those two builds change only the window brightness and the margins of the front lens bar.
+
+| Test | Result |
+|---|---|
+| start with the front camera, Pro video, LOG on as the last state | opens (before the fix: crash 4 of 4) |
+| front LOG video to front photo and back | **first try: camera service crashed** (`tombstone_04`). After the fix 4 of 4 switches in a row, and all later ones, without a crash |
+| rear LOG video, front LOG video, front photo | no crash |
+| front LOG, 4K 30 fps, open gate | Main 10, 4080x3072, 124 frames, longest gap 33.4 ms |
+| front LOG, 4K 24 fps, open gate | Main 10, 4080x3072, 76 frames, longest gap 41.8 ms |
+| front LOG, 4K 60 fps | Main 10, 3840x2160, 198 frames, longest gap 16.8 ms |
+| front LOG, 1080p 25 fps, open gate | Main 10, 1920x1440, 70 frames, longest gap 40.0 ms |
+| the same with Flash mode on | 75 frames, longest gap 40.1 ms. Mean brightness 310.5 against 314.8 without (of 1023): the white layer is not in the file |
+| front without LOG, 1080p 25 fps, open gate | Main (8 bits), 1920x1440, 74 frames, longest gap 40.2 ms |
+| 10 bits real | each of the four values of the two lowest bits in 25 % of the pixels |
+| LUT | not in the file |
+| black, ISO 800, 1/8000 s, on the screen | front: LUT on 7.7, LUT off 19.0, LOG off 1.3 in all three colours. 35 mm: 10 and 24. At ISO 4919 the front is not neutral any more (R 33, G 28, B 35 with LUT off) |
+| exposure in LOG | EV -1: ISO 4216 at 1/50 s, EV +0.7: ISO 7457 at 1/33 s. Lowest ISO on the dial 800 |
+| RAW, automatic, with Flash mode on | 4080x3072, black 64, white 1023 (10-bit) |
+| RAW, ISO 100, 4.3 s | 4080x3072, black 1024, white 16368, steps of 4, 1562 different values (12-bit) |
+| RAW+JPG, default and High Resolution | 1 DNG and 1 JPG each, 12.5 and 50 MP, JPG neutral |
+| Flash mode, video and photo | top bar dark, white below it, controls visible. ISO 5977 to 3979 (video) and 12800 to 10130 (photo) |
+| Flash mode, leave the app and come back | **first: still on, but without full brightness.** Fixed, full brightness again |
+| flash off after a switch | photo to video, video to photo, front to rear, rear to front: off each time, on both cameras |
+| one-tap flash off / on | menu opens / one tap switches the steady light on and off (driver: TORCH, FIRED) |
+| own exposure settings | front video ISO 800 and 1/125 s, front photo ISO 200, rear automatic and EV -0.7: each kept after switching and after closing the app |
+| own default quality | front set to 1080p 25: front starts with that, rear stays at 4K 60 |
+| rear, RAW | 14, 35 and 85 mm: 14-bit levels (1024 to 16368), 12.5 MP; High Resolution on 35 and 85 mm: 50 MP, 10-bit. 35 mm RAW+JPG saves both |
+| rear, LOG 4K 60 fps, open gate | Main 10, 4080x3072, 197 frames, longest gap 16.7 ms |
+
+One new crash record in the whole run (`tombstone_04`), before the fix.
+
+### Front camera, 2026-12-26, from 23:04
+
+App build a7949c45 unless noted. Dark room, phone lying on the desk.
+
+| Time | Test | Result |
+|---|---|---|
+| 23:13 | tap the button | live picture after 0.6 s, no crash |
+| 23:13 | RAW photo, before the unpacking | **failed**: DNG all zeros |
+| 23:16 | RAW photo, first with the unpacking | 4080x3072, black 64, white 1023, single code steps, noise in all four colours. Dark, because automatic exposure was stuck |
+| 23:19 | idle pause on the front camera, then a tap | comes back on the front camera |
+| 23:19 | front, then 1.5 in the bar | back on 35 mm after about 1.1 s. Starts the last rear lens first, then 35 mm |
+| 23:21 | automatic exposure | works: ISO 7705 and 1/14 s |
+| 23:22 | RAW+JPG | 1 DNG and 1 JPG. DNG: values 0 to 1023, 897 different ones. JPG: ISO 6448, 0.07 s, mirrored as stock does |
+| 23:22 | JPG | 1 JPG, ISO 6772 |
+| 23:23 | RAW, ISO 100 and 1/10 s set by hand | 1 DNG, its header says ISO 100 and 0.1 s |
+
+No unfinished media entries and no crashes in the last four.
+
+50 MP frames, same evening:
+
+| Time | Test | Result |
+|---|---|---|
+| 23:25 | High Resolution, RAW | **failed**: the 12.5 MP frame in the corner of a 50 MP DNG, rest zeros. The sensor had not changed its mode |
+| 23:27 | with the new rule in `PD2454.json` | 8160x6144, sensor mode 0 for the photo, then back to 1. Colours still in 2x2 groups |
+| 23:31 | RAW+JPG | JPG purple with a mosaic |
+| 23:38 | with the sorting | **failed**: not sorted. The size of the buffer was read before it was locked |
+| 23:42 | High Resolution, RAW+JPG, ISO 400, 1/4 s | DNG 50 MP, black 64, white 1023, green/red 1.10, green/blue 2.19 (12.5 MP: 1.11 and 2.41). JPG 50 MP, neutral, sharp |
+| 23:44 | default resolution, ISO 400, 1/4 s | **failed**: the app waited for a 50 MP DNG and saved nothing. The DNG data itself was right |
+| 23:47 | the same with the hook in `CameraTarget` | DNG 4080x3072, black 1024, white 16368, 1496 different values in steps of 4, three quarters of them not possible with 10 bits. JPG 12.5 MP |
+| 23:47 | default resolution, automatic (ISO 1502, 1/14 s) | 10-bit DNG, as planned, and JPG |
+
+Blue is 10 % brighter relative to green in 50 MP frames than in 12.5 MP frames. It is in the sensor data, not from the sorting (the plain sums show it too). Crash records unchanged.
 
 ### Red border while recording, 2026-12-26, 20:07 to 20:18
 
@@ -978,6 +1170,23 @@ The first column comes from other clips with the same settings than the last two
 
 Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 
+- **2026-12-27 03:46 to 04:12** Rest of the tests, all numbers in [Front camera, 2026-12-27](#front-camera-2026-12-27-0330-to-0412). Two more faults fixed: Flash mode lost full brightness after leaving the app and coming back (app 74846501), and the lens bar of the front camera sat 22 pixels lower than the rear one (app 8ce64113, installed 04:03). Corrected here: turning the flash on with a manual ISO sets ISO to automatic, on stock too; the log said that the flash stays off. Cleaned up: 23 test files deleted (17,536 files in the camera folder, as before), camera settings restored from `prefs_0317`, driver logs and temporary files deleted, logging off, stay-awake back to 0. The screen timeout was changed from 60 s to "never" by MacroDroid during the tests, not by the mod or the tests; left as it is.
+- **2026-12-27 03:37 to 03:46** **One-tap flash works** on the rear in photo mode: setting off = vivo's menu (Auto, Turn on, Always on, Off); on = one tap switches Always on and Off (driver: flash mode TORCH, state FIRED). On the front one tap switches the white screen. **Flash off after a switch** also right on the rear: photo to video and back, rear to front, front to rear (6 of 6 switches so far). EV is separate (front 0, rear -0.7). Front RAW photo with the white screen on: DNG 4080x3072, black 64, white 1023, saved, no crash. **Front LOG recording works**, open gate 30 fps: HEVC Main 10, 4080x3072, 124 frames, longest gap 33.4 ms, full range, bt709 tags as in the rear LOG clips, all four values of the two lowest bits equally often (25 % each, so real 10 bits), LUT not in the file, red border shown.
+  Fault found: "Failed to open camera" showed for about 2 s after each front clip (also in the old test at 23:49, not noticed then) and after rear to front. Harmless, but wrong. Cause, from the app's own log (`/data/bbklog/camap_log`): `CameraTypeZoomManager.getRealSupportCameraType` has no list for the front camera in Pro, so the app refuses every zoom value (`not this cameraType key = pref_zoom_value`). Fix: `Front.lenses()` returns "Master". Installed 03:44 (app b363203a), message gone after a clip.
+- **2026-12-27 03:31 to 03:37** First tests of the new functions. **Flash mode on the front works** in Pro video and Pro photo: white from below the top bar, top bar dark, controls dark and visible, window brightness 1.0. The white screen lights the scene (video ISO 5977 to 3979, photo 12800 to 10130 at the same shutter speed). **Switching from front LOG video to photo crashed the camera service** (`tombstone_04`), a fault of my front LOG changes; cause found and fixed in `com.qti.chi.override.so` (0c59a818 to 91bedd96, 28 bytes differ), installed 03:34, 30 of 30 files mounted. After that 4 of 4 switches are fine, the flash is off after each one, and the app stays on the front camera. A cold start in front Pro photo works too.
+- **2026-12-27 03:30** The user unlocked the phone and opened the camera: it starts on the front in Pro video with LOG on, without a crash. Stay-awake while charging turned on for the tests (`stay_on_while_plugged_in` was 0, set back afterwards).
+- **2026-12-27 03:16 to 03:28** The user unlocked the phone. Camera settings saved to `/data/adb/x200u-camera-mod/debug/prefs_0317`, then all 30 files installed (30 of 30 mounted). The app crashed at start, 4 of 4 times, with the front camera in Pro video and LOG as the last mode. The camera could not be opened from 03:17 on. The phone locked itself (screen timeout 60 s) before the cause was found. Fixed and installed at 03:26 (app e07a265d4865082c, 79 hooks; 30 of 30 files mounted), not run yet. A build with extra log lines (1459b3bd) was on the phone for about 5 minutes in between. No new crash record from the driver (still 32, tombstone_03).
+- **2026-12-27 03:07 to 03:14** Built, not installed (phone still locked and asleep at 03:10): flash off after every switch (goal 17) and one-tap flash (goal 18). The front camera's Flash mode is no longer remembered. Also fixed before its first use: full brightness for Flash mode now belongs to the open window, so it works again if Android closes and reopens the camera's window. App 3bbe359a63f94d3d, 78 hooks. Test on the PC with the compiled code and stand-ins for the app's settings: 29 of 29 checks passed (all switches between photo, video, front and rear; no reset at app start or lens change; one tap from each of the four values; not in video or on the front; "Restore defaults"). This does not show how the real app behaves.
+- **2026-12-27 02:52 to 03:05** Built, not installed (phone locked since about 02:50): LOG curve at 1/4 for the front (`loglut_patcher.py`), less exposure in LOG on the front, open gate, own default video quality, Flash mode, staying on the front when switching modes. App 6bca57b470d2aafd, 76 hooks. `test_loglut.py` runs the table loop in an emulator: without the switch the table is vivo's to the bit, with it every value comes from a quarter of the RAW value (RAW 0, 1024, 16383 give 95, 373, 690 instead of 95, 529, 853). `app/build.sh` does its independent steps at the same time now: 57 s, same file as before.
+- **2026-12-27 02:45 to 02:52** The user asked for a separate setting for the front camera under "Default video quality" (goal 16) and agreed to open gate at 30 fps on the front. The user was using the phone at 02:45 and it is locked since, so nothing on it was changed. Read the library that applies the LOG curve (`liblog_lut.so`): it copies the 16384 entries of `Log_LUT.txt` into a table for the graphics chip, one entry per RAW value.
+- **2026-12-27 00:17 to 00:35, front LOG: colours and brightness looked at.** Front in automatic exposure (ISO 9413, 1/25 s, dim room): flat picture with LUT off, normal looking with LUT on, colours plausible, noise visible (noise reduction is off by the user's own LOG switches). Judged by eye only. 35 mm after all driver changes, 4K60, automatic exposure: LOG with LUT on, LOG with LUT off and LOG off all give a picture (ISO 12800, 1/62 and 1/100 s). Rear photos, 14 and 85 mm and recording were not checked. **Found: LOG on the front has too little room for highlights.** On the rear, vivo's exposure control in LOG gives the 14-bit mode 16 times less gain (`com.vivo.stats.aec.so`, `CArbitrator::ArbitrateDCGExposure`), so normal white sits at 1/16 of the RAW range and 4 stops are left above it. On the front this does not happen, normal white sits at the end of the range. Plan: take 2 stops less gain on the front sensor (costs 0.3 to 0.7 stops of noise at ISO 800, nearly nothing from ISO 1600, by the noise measured on 2026-12-26) and read the LOG curve at 1/4 of the RAW value for the front. Then normal brightness matches the rear and 2 stops of highlights are left.
+- **2026-12-27 00:10 to 00:17, front LOG: black level fixed.** New tool `driver/fronttune_patcher.py` adds a LOG set to a copy of the front tuning file for sensor modes 1 to 4 (no existing entry changes), and `frontlog_patcher.py` makes the driver choose it: feature 1 = 2 in `com.qti.feature2.rtpostproc.sm8750.so` (new target), feature 2 = 118 or 172 in `com.qti.feature2.gs.sm8750.so`. vivo's code does both only in the mode with two exposures, which the front does not have. The driver log shows `feature 2 118 scene 78` for the front. Black, ISO 800, 1/8000 s: 180 before, 106 with the first version of the set, 10 with the second. The rest in between came from the black level entry: the front's is written as 480 + 544, and the first step of the LOG pipeline subtracts only the 544. Mounted files: 28. No new crash (still 32 crash records, the last is `tombstone_03`). The values 10 and 180 of 00:02 were measured with LUT on (35 mm) and LUT off (front), so they were not strictly comparable; LUT is the setting that shows a normal-looking preview.
+- **2026-12-27 00:02 to 00:10, front LOG too bright: cause found.** Dark picture (ISO 800, 1/8000 s, LOG on): 35 mm shows 10/255, the front 180/255. Giving the front the same 14-bit RAW format as the rear (`frontlog_patcher.py rtmcx`) changed nothing: still 180. So the RAW path is not the cause. `/vendor/camera3rd/vivo/logLut/Log_LUT.txt` has 16384 entries, takes 14-bit input with the black level already subtracted (0 gives 95, 64 gives 237, 1024 gives 529, 16383 gives 853) and gives 10-bit output; an earlier note that it expects black at 1024 was wrong. The cause is the image tuning. The rear tuning file has a set for LOG (use case 2, features 2 and 172), and its set for that sensor mode switches off local and global tone mapping, the first gamma, the 2D colour table and the tone curve tool. `com.qti.tuned.pd2454_s5kjn1.bin` (front) has no LOG set, so the front puts its normal gamma and tone mapping on top of the LOG curve. Next: add a LOG set to a copy of the front tuning file and make the driver choose it.
+- **2026-12-26 23:48 to 2026-12-27 00:05** Front camera in Pro video. Without LOG it opens at once and a 4K30 clip is fine (23:49:23: HEVC 8-bit 3840x2160, 92 frames in 3.07 s, longest gap 33 ms). Switching LOG on crashed the camera service (23:49:33, `tombstone_03`, from my test). Cause: vivo's LOG pipeline takes the RAW frame of the sensor over a link that the driver only builds for cameras in a DCG mode, and from a port that only exists with two exposures. The front camera has neither, so the pipeline had no input. New patch [frontlog_patcher.py](driver/frontlog_patcher.py) in `com.qti.chi.override.so` and `com.qti.feature2.gs.sm8750.so`, both parts only for camera 1 in LOG. First try 23:55: no crash, but no picture either (link starts at the missing port); app closed itself. Second try 23:59: pipeline complete, but the link was dropped again for every picture. Third try 00:00:18: live LOG preview from the front camera, no crash. The picture is far too bright and flat: dark parts at about 65 % grey-green. Switching from Pro photo to Pro video while on the front goes back to the rear camera (to fix).
+- **2026-12-26, 23:25 to 23:50** Front High Resolution and 12-bit RAW. Measured that a summed 50 MP shot beats the 12.5 MP mode at low ISO and loses at high ISO. Changed `PD2454.json`, `libvivo.vas.adapter.vcf.so`, `libvcf_features.so` and the app (aa3123b2). Four failed tries on the way, see [Test results](#test-results).
+- **2026-12-26, 23:16 to 23:25** Front Pro photo works in all three formats. Fixed the empty DNG (`driver/front/copy.c`, new file `libvcf_features.so` in the mount list, 26 files) and the stuck automatic exposure (hook in `b2.D`). Tests in [Test results](#test-results).
+- **2026-12-26, 23:04 to 23:16** Installed the front camera version. The button shows left of 0.6 and switches to the front camera. First try: no frames, "open camera time out". Second try with vivo's front stream map: camera service crashed once (`tombstone_02`), wrong sensor mode. Third try with front rules in `PD2454.json`: live picture 0.6 s after the tap, no crash. Compared with vivo's own front photo mode, opened through a photo request from outside (`am start -a android.media.action.IMAGE_CAPTURE`). A new start of the camera opens on the rear camera.
+- **2026-12-26, 21:50 to 23:06** The user asked for a front camera mode (goal 14). Read how the app decides which modes a camera has, how it stores settings and how it draws the zoom bar, and read the front sensor's modes from the driver files. Wrote the first version of `Front.java`. App settings backed up at 23:03. Nothing on the phone has changed yet.
 - **2026-12-26, 20:18 to 20:20** Cleaned up: deleted the 18 test files (15 clips, 3 photos, two of them by mistake in Pro photo) from the phone, the camera folder then matched the list from 20:05. App settings put back from the backup of 20:05, app logging off, temporary files removed.
 - **2026-12-26, 20:02 to 20:18** The user asked for a red border while recording, with a setting (goal 13). Found the class that draws the grid lines (`CameraPreviewCover`, `coverui/f` in classes3): it hears every recording state in every mode. Wrote `Border.java` and the switch. App settings backed up again at 20:05, because the user has since changed the photo format to RAW. First build (462cea67, 20:07): no border, the grid lines sit in a `RelativeLayout`, not a `FrameLayout` as assumed. Second build (8a76147e, 20:10): border shows during a 4K60 LOG clip, 9 pixels wide, exactly on the edges of the picture, and is not in the video file. Tested pause, lens change, leaving the app, 1080p, the normal video mode, the switch and dropped frames, all fine.
 - **2026-12-26, 19:47 to 19:52** Cleaned up: deleted the 85 test files (84 photos, 1 clip) from the phone, the camera folder then matched the list from 19:07. App settings put back from the backup of 19:04 (RAW+JPG, as before), app logging off, temporary files removed.

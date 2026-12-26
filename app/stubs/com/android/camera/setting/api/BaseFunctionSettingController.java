@@ -1,0 +1,1 @@
+package com.android.camera.setting.api; public class BaseFunctionSettingController { public com.android.camera.setting.config.ConfigurableListPreference findConfigurableListPreference(String k){return null;} }

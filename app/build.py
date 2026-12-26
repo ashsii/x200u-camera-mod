@@ -99,6 +99,10 @@ method('q3/d', ' o()Lcom/android/camera/cameradevice/api/param/SessionParam;', l
     '    invoke-static {v0}, Lx200ucameramod/Iq;->raw50(Lcom/android/camera/cameradevice/api/param/SessionParam;)V\n    return-object v0\n').replace(    # p0 is reused at the end, so the mode's id is read at the start
     f'    iget-object v1, p0, Lw8/a;->q:{ISM}\n', f'    iget-object v1, p0, Lw8/a;->q:{ISM}\n\n    invoke-static {{v1}}, Lx200ucameramod/Iq;->photo({ISM})V\n', 1) if b.count('return-object') == 1 else b)
 
+# Front camera, RAW at default resolution: the 12.5 MP DNG is made from a 50 MP frame (Iq.raw50). The driver reports that frame as a 50 MP DNG and the app would then drop
+# every smaller RAW buffer, here the only one, and wait forever.
+method('com/android/vcamera/backend/capture/vo/CameraTarget', ' abortBufferForDngType(', enter('invoke-static {}, Lx200ucameramod/Iq;->summed()Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nconst/4 v0, 0x0\nreturn v0\n:x200ucameramod_go'), S3)
+
 # Flash with RAW in Pro photo. Stock forces the flash off while RAW is on (FlashRuleState) and sets the format to JPG when the flash is switched on (both RAW rules).
 # The rules for manual ISO or shutter stay as they are. isNotNeedSpecialFlashDeal: on the telephoto lens RAW now follows the same flash rule as JPG.
 RULE = 'com/android/camera/setting/rule/states/'
@@ -140,8 +144,7 @@ open(f, 'w', encoding='utf-8', newline='\n').write(t.replace(x, '.field public f
 MO = 'Lx200ucameramod/Modes;->'; SET = 'com/android/camera/setting/'; stop = lambda a: f'invoke-static {{{a}}}, {MO}ignore(%s)Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nreturn-void\n:x200ucameramod_go'
 for m in ('changeSetting', 'changeSettingOnCameraActivityPause'): method(SET + 'SettingManager', f' {m}({STR}{STR})V', one(enter(stop('p1, p2') % (STR + STR))))
 method(SET + 'SettingManager', ' batchChange(Ljava/util/List;)V', one(enter(stop('p1') % 'Ljava/util/List;')))
-method(SET + 'SettingBusinessContext', f' createModuleInfo({STR}Z)', enter(f'invoke-static {{p1}}, {MO}id({STR}){STR}\nmove-result-object p1\ninvoke-static {{p2}}, {MO}front(Z)Z\nmove-result p2'))
-method(SET + 'SettingEventProcessor', f' parseCamera(Z{STR}Z)', enter(f'invoke-static/range {{p2 .. p2}}, {MO}facing({STR}){STR}\nmove-result-object p2'))
+method(SET + 'SettingBusinessContext', f' createModuleInfo({STR}Z)', enter(f'invoke-static {{p1}}, {MO}id({STR}){STR}\nmove-result-object p1'))
 def lists(b):
     b, n = re.subn(r'(?m)^(    invoke-direct \{v\d+, (v\d+), (v\d+)\}, Lcom/android/camera/setting/SettingBusinessContext;->removeSpecialModuleFromMore\(Ljava/util/ArrayList;Ljava/util/ArrayList;\)V\n)',
         rf'\1\n    invoke-static {{\2, \3}}, {MO}lists(Ljava/util/List;Ljava/util/List;)V\n', b); assert n == 1, n; return b
@@ -151,6 +154,77 @@ method(BAR, ' k0(Ljava/util/ArrayList;)V', enter('invoke-virtual/range {p0 .. p0
 method(BAR, ' e0(Landroid/view/MotionEvent;Z)Z', enter(f'invoke-static {{}}, {MO}hidden()Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nconst/4 v0, 0x0\nreturn v0\n:x200ucameramod_go'), S3)
 f = os.path.join(S3, BAR + '.smali'); t = open(f, encoding='utf-8').read(); assert 'setVisibility(I)V\n    .locals' not in t
 open(f, 'w', encoding='utf-8', newline='\n').write(t + f'\n.method public setVisibility(I)V\n    .locals 0\n\n    invoke-static {{p1}}, {MO}bar(I)I\n\n    move-result p1\n\n    invoke-super {{p0, p1}}, Landroid/view/View;->setVisibility(I)V\n\n    return-void\n.end method\n')
+
+# Front camera in Pro photo and Pro video (Front.java).
+FR = 'Lx200ucameramod/Front;->'; SSP = 'Lcom/android/camera/setting/SettingSharePreference;'
+yes = lambda call, then: f'{call}\nmove-result v0\nif-eqz v0, :x200ucameramod_go\n{then}\n:x200ucameramod_go'
+method('com/android/camera/featureconfig/FeatureConfig_meat_PD2454', f' isSupportModule(Z{STR})Z', enter(yes(f'invoke-static {{p1, p2}}, {FR}supports(Z{STR})Z', 'return v0')))
+INFO = 'com/android/vcamera/core/VCameraInfo'
+def modes(b):
+    n = b.count('    return-object v0\n'); assert n > 20 and n == b.count('return-object'), n
+    return b.replace('    return-object v0\n', f'    move-object/from16 v1, p0\n\n    move-object/from16 v2, p1\n\n    invoke-static {{v1, v2, v0}}, {FR}modes(L{INFO};{STR}Ljava/util/List;)Ljava/util/List;\n\n    move-result-object v0\n\n    return-object v0\n')
+method(INFO, f' C({STR})Ljava/util/List;', modes, S3)
+# which settings a mode accepts. The list for the front camera has no Pro branch and drops EV, shutter and ISO, so the front camera gets the rear one's list
+def caps(b):
+    b, n = re.subn(r'(?m)^(    invoke-virtual \{\w+, \w+, (\w+), (\w+)\}, Lcom/android/vcamera/mode/manager/s;->m\()', rf'    invoke-static {{\2, \3}}, {FR}list({STR}Z)Z\n\n    move-result \3\n\n\1', b); assert n == 1, n; return b
+method('com/android/vcamera/mode/manager/b2', ' D(Lcom/android/vcamera/mode/manager/t1$a;)Z', caps, S3)
+method(SET + 'VivoCharacteristicsManager', ' getCameraIdInfo(Lcom/android/vcamera/mode/manager/VCameraManager$CameraFacing;', enter(f'invoke-static {{p1, p2, p3}}, {FR}lens(Ljava/lang/Object;{STR}{STR}){STR}\nmove-result-object p2'))
+# own values per mode for the front camera: the app stores them under the mode's name, the front camera gets a name of its own
+method(SET + 'SettingBusinessContext', ' updateCurrentCamera(', enter(f'invoke-static {{p1}}, {FR}camera(Lcom/android/camera/setting/CameraIdInfo;)V'))
+method(SET + 'SettingBusinessContext', ' updateCurrentModule(', enter(f'invoke-static {{p1}}, {FR}module(Lcom/android/camera/setting/CameraModuleIdInfo;)V'))
+method(SET + 'SettingGroupsManager', ' onCameraFacingChange()V', enter(f'invoke-virtual {{p0}}, L{SET}SettingGroupsManager;->onCameraModuleChange()V'))
+def named(scope, front, group, mode): return enter((f'invoke-static {{{scope}, {front}, {group}, {mode}}}, {FR}group(IZ{STR}{STR}){STR}\nmove-result-object {group}\n' if group else '') + f'invoke-static {{{scope}, {front}, {mode}}}, {FR}key(IZ{STR}){STR}\nmove-result-object {mode}')
+method(SSP[1:-1], f' getPersistentValue({STR}{STR}IZ{STR})', named('p3', 'p4', None, 'p5'))
+method(SSP[1:-1], f' setPersistentValue({STR}{STR}IZZ{STR}{STR})', named('p3', 'p4', 'p6', 'p7'))
+method(SSP[1:-1], f' setSharePreferenceValue({STR}{STR}IZ{STR}{STR})', named('p3', 'p4', 'p5', 'p6'))
+method(SSP[1:-1], f' removeSharePreferenceValue({STR}IZ{STR}{STR})', named('p2', 'p3', 'p4', 'p5'))
+method(SSP[1:-1], f' setPersistentValue({STR}{STR}IZZ{STR})', enter(yes(f'invoke-static/range {{p0 .. p6}}, {FR}save({SSP}{STR}{STR}IZZ{STR})Z', 'return-void')))
+method(SSP[1:-1], f' clearPersistentValue({STR}I{STR}Z)', enter(f'invoke-static {{p2, p3}}, {FR}key(I{STR}){STR}\nmove-result-object p3'))
+# the front camera stays in use when switching between Pro photo and Pro video
+method(SET + 'SettingSupportManager', f' isSupportModuleForFacing({STR}Z)Z', one(enter(yes(f'invoke-static {{p2, p1}}, {FR}supports(Z{STR})Z', 'return v0'))))
+method(SET + 'CameraTypeZoomManager', f' getRealSupportCameraType(Z{STR})', one(enter(f'invoke-static {{p1, p2}}, {FR}lenses(Z{STR})Ljava/util/List;\nmove-result-object v0\nif-eqz v0, :x200ucameramod_go\nreturn-object v0\n:x200ucameramod_go')))
+# LOG on the front camera: 2 stops less exposure, ISO shown as chosen
+INT = 'Ljava/lang/Integer;'; OBJ = 'Ljava/lang/Object;'; CMD = 'com/android/vcamera/command/function/base/'
+method(CMD + 'ExposureCompensationCommand', ' execute(', enter(f'invoke-static {{p4}}, {FR}ev({OBJ}){INT}\nmove-result-object p4'), S3)
+method(CMD + 'SensitivityCommand', ' execute(', enter(f'invoke-static {{p2, p4}}, {FR}iso(Lzl/i;{OBJ}){INT}\nmove-result-object p4'), S3)
+def shown(b): x = f'    check-cast p1, {INT}\n'; assert b.count(x) == 1; return b.replace(x, x + f'\n    invoke-static {{p1}}, {FR}shown({INT}){INT}\n\n    move-result-object p1\n')
+method('com/android/camera/addition/postdata/CommonMetadata', ' getSensorSensitivity(', shown)
+# own "Default video quality" for the front camera: a second row, as the normal video mode has it on stock
+UT = 'com/android/camera/utils/Utils'
+method(UT, f' getCurrentVideoQualityFpsDefaultKey({STR}Z){STR}', enter(f'invoke-static {{p0, p1}}, {FR}defaultKey({STR}Z){STR}\nmove-result-object v0\nif-eqz v0, :x200ucameramod_go\nreturn-object v0\n:x200ucameramod_go'), S3)
+method(UT, f' getVideoQualityFpsDefaultRelativeList({STR})', enter(f'invoke-static {{p0}}, {FR}rearKey({STR}){STR}\nmove-result-object p0'), S3)
+method('com/android/camera/videoadvanced/setting/config/VideoAdvancedDefaultFpsQualityConfigurer', ' doConfig(', enter(f'invoke-static {{p1}}, {FR}defaults(Lcom/android/camera/setting/api/BaseFunctionSettingController;)V'), S3)
+method(UI + 'i2', f' k0(Ljava/util/List;{STR})V', swap('    const/16 v3, 0x9\n', '    const/4 v3, 0x4\n'), S3)      # row layout of "video" (rear and front) for Pro video
+def limit(name): return lambda b: re.sub(r'(?m)^    return (\w+)$', lambda m: f'    invoke-static {{{m[1]}}}, {FR}{name}(I)I\n\n    move-result {m[1]}\n\n    return {m[1]}', b)
+method(SET + 'SettingSupportManager', ' videoAdvancedSupportUpFrameRate(Z)I', limit('fps')); method(SET + 'SettingSupportManager', ' videoAdvancedSupportUpQuality(Z)I', limit('top'))
+# Flash mode of the front camera: the app's flash button switches the white screen (Flash.java)
+FL = 'com/android/camera/ui/commonui/topui/presenters/FlashPresenter'
+for m in (' update()V', ' initButton(', ' onSettingChanged(', ' onFirstFrameAvailable()V', ' onModuleStateChange('):
+    method(FL, m, one(enter('move-object/from16 v0, p0\niget-object v0, v0, Lcom/android/camera/ui/commonui/topui/base/AbstractViewPresenter;->mView:Landroid/view/View;\ninvoke-static {v0}, Lx200ucameramod/Flash;->button(Landroid/view/View;)V')), S3)
+# flash off at every switch between photo and video or front and rear
+LP = SET + 'preference/ListPreference'
+method(SET + 'SettingGroupsManager', ' onCameraModuleChange()V', enter(f'iget-object v0, p0, L{SET}SettingGroupsManager;->mLocalScopList:Ljava/util/ArrayList;\ninvoke-static {{v0}}, Lx200ucameramod/Flash;->switched(Ljava/util/List;)V'))
+f = os.path.join(S, LP + '.smali'); t = open(f, encoding='utf-8').read(); x = '.field protected mSharePerference:'; assert t.count(x) == 1
+open(f, 'w', encoding='utf-8', newline='\n').write(t.replace(x, '.field public mSharePerference:'))
+# one tap in Pro photo: at the place where the app opens the flash menu, after its own checks (heat, battery, manual ISO or shutter)
+def onetap(b):
+    i = b.rindex('Lpf/u;->g(Landroid/view/View;['); a, k, z = b[:i].rpartition('    iget-object p1, p0, Lcom/android/camera/ui/commonui/topui/base/AbstractViewPresenter;->mTopBarInner:Lpf/u;\n'); assert k and re.search(r':cond_\w+\n(\s*\.line \d+\n|\s*\n)*$', a) and z.count('invoke') == 1, z
+    P = 'Lcom/android/camera/ui/commonui/topui/base/AbstractViewPresenter;'
+    return a + f'    iget-object p1, p0, {P}->mSettingManager:{ISM}\n\n    iget-object v1, p0, {P}->mPreference:{CP}\n\n    invoke-static {{p1, v1}}, Lx200ucameramod/Flash;->oneTap({ISM}{CP})Z\n\n    move-result p1\n\n    if-eqz p1, :x200ucameramod_menu\n\n    return-void\n\n    :x200ucameramod_menu\n' + k + z + b[i:]
+method(FL, f' b(L{FL};Landroid/view/View;)V', onetap, S3)
+# button in the zoom bar
+ZB = 'com/android/camera/ui/commonui/zoomui/widget/circlegroup/a'; ZT = f'L{ZB};'
+method(ZB, ' H0()V', enter(f'invoke-static {{p0}}, {FR}bar({ZT})V'), S3)
+method(ZB, f' onModuleStateChange({STATE})V', enter(f'invoke-static {{p0, p1}}, {FR}state({ZT}{STATE})V'), S3)
+method(ZB, ' z0(IZ)V', enter(f'invoke-static {{p0, p1}}, {FR}rotate({ZT}I)V'), S3)
+method(ZB, ' Q(Landroid/view/MotionEvent;)Z', enter(yes(f'invoke-static {{p0, p1}}, {FR}touch({ZT}Landroid/view/MotionEvent;)Z', 'return v0')), S3)
+def width(b):      # R0() is the only place that uses F(), the width of the app's buttons
+    b, n = re.subn(rf'(invoke-direct \{{p0\}}, {re.escape(ZT)}->F\(\)I\n(?:\s*\.line \d+\n|\s*\n)*\s*move-result (v\d+)\n)', rf'\1\n    invoke-static {{p0, \2}}, {FR}width({ZT}I)I\n\n    move-result \2\n', b); assert n == 1, n; return b
+method(ZB, ' R0()V', width, S3)
+f = os.path.join(S3, ZB + '.smali'); t = open(f, encoding='utf-8').read(); assert t.count('->F()I') == 1
+for a in ('protected B:Landroid/widget/LinearLayout;', 'protected x:', 'protected y:', 'protected o:', 'private K0:'):
+    assert t.count('.field ' + a) == 1, a; t = t.replace('.field ' + a, '.field public ' + a.split(' ')[1])
+open(f, 'w', encoding='utf-8', newline='\n').write(t)
 
 APKTOOL = os.path.join(HERE, '../re-tools/apktool/apktool.jar')
 jobs = [subprocess.Popen(['java', '-jar', APKTOOL, 'b', os.path.join(W, c), '-o', os.path.join(W, c + '.apk')], stdout=subprocess.DEVNULL) for c in ('c2', 'c3')]

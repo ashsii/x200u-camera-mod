@@ -1,0 +1,1 @@
+package com.android.camera.setting.config; public interface ConfigurableListPreference { java.util.HashMap<String, Object> getDataItemByValue(String s); String getPersistentValue(); void setDefaultValue(String s); void setLocalData(java.util.List<java.util.HashMap<String, Object>> l); }

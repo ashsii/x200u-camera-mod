@@ -30,8 +30,8 @@ import java.util.Set;
  * it where the app decides about the lens stabilizer. Digital needs optical: optical off turns digital off, digital on turns optical on.
  */
 public final class Iq {
-    private static final String TAG = "x200u-camera-mod", PROP = "debug.x200u-camera-mod.iq", RAW50 = "debug.x200u-camera-mod.raw50", KEY = "x200u_camera_mod_iq_", STOCK = "0000000";
-    private static final int TITLE = 3, SWITCH = 8, DISTORTION = 6, OPTICAL = 7, BORDER = 8;
+    private static final String TAG = "x200u-camera-mod", PROP = "debug.x200u-camera-mod.iq", RAW50 = "debug.x200u-camera-mod.raw50", FRONT = "debug.x200u-camera-mod.front", FRONTLOG = "debug.x200u-camera-mod.frontlog", KEY = "x200u_camera_mod_iq_", STOCK = "0000000";
+    private static final int TITLE = 3, SWITCH = 8, DISTORTION = 6, OPTICAL = 7, BORDER = 8, ONE_TAP = 9;
     private static final String EIS = "pref_video_advanced_eis", AUDIO_LEVEL = "pref_audio_level_key";
     private static final String[][] ROWS = {
         {"RAW noise filter", "First noise filter, before the LOG curve"},
@@ -43,8 +43,10 @@ public final class Iq {
         {"Distortion correction", "Only used when Digital stabilization is on"},
         {"Optical stabilization", "Moves the lens, without cropping. Turning it off also turns off Digital stabilization"},
         {"Red border while recording", "Around the picture, not in the video"},
+        {"One-tap flash in photo mode", "The flash button switches between always on and off. If this is off, it opens the menu"},
     };
     private static volatile String off, photo;
+    private static volatile boolean front, summed;
     private static volatile boolean changed, opticalChanged, logSession, proSession;
     private static volatile WeakReference<ISettingManager> manager;
 
@@ -63,15 +65,24 @@ public final class Iq {
         catch (Throwable t) { Log.w(TAG, "iq write", t); }
     }
 
-    /** A Pro photo session starts. With RAW, High Resolution takes one real 50 MP frame at every ISO (driver/vas_patcher.py). */
-    public static void photo(ISettingManager m) { photo = id(m); }
+    /**
+     * A Pro photo session starts. With RAW, High Resolution takes one real 50 MP frame at every ISO (driver/vas_patcher.py).
+     * Front camera, RAW, default resolution: also ask for a 50 MP frame, but only up to ISO 500 (value 2). driver/front/copy.c sums it to 12.5 MP with
+     * 12 bits. Above ISO 500 the sensor's own 12.5 MP readout has less noise.
+     */
+    public static void photo(ISettingManager m) { photo = id(m); front = m.getCurrentCameraId().isFront(); }
     public static void raw50(SessionParam p) {
-        flag(RAW50, p.needRaw);
-        Log.i(TAG, photo + " raw " + p.needRaw + ", high resolution " + p.previewAdvanceFullSize + ", " + p.pictureSize);
+        boolean full = p.previewAdvanceFullSize == 1;
+        summed = front && p.needRaw && !full;
+        flag(FRONT, front); prop(RAW50, summed ? "2" : p.needRaw ? "1" : "0");
+        if (front && p.needRaw) p.previewAdvanceFullSize = 1;
+        Log.i(TAG, photo + (front ? " front" : "") + " raw " + p.needRaw + ", high resolution " + full + ", " + p.pictureSize);
     }
+    /** The session has one RAW buffer of 12.5 MP that a 50 MP frame may be summed into. */
+    public static boolean summed() { return summed; }
     private static String id(ISettingManager m) { return m.getCurrentModuleId().getModuleId(); }
-    private static void flag(String name, boolean on) {
-        String v = on ? "1" : "0";
+    private static void flag(String name, boolean on) { prop(name, on ? "1" : "0"); }
+    private static void prop(String name, String v) {
         try { if (!v.equals(SystemProperties.get(name))) { SystemProperties.set(name, v); Log.i(TAG, name + " " + v); } }
         catch (Throwable t) { Log.w(TAG, name, t); }
     }
@@ -81,10 +92,10 @@ public final class Iq {
     /** A camera session starts. */
     public static void session(ISettingManager m) {
         boolean pro = false, log = false;
-        try { String id = id(m); if (id == null || !id.equals(photo)) flag(RAW50, false);       // raw50 ran before this if it is Pro photo
+        try { String id = id(m); if (id == null || !id.equals(photo)) { flag(RAW50, false); flag(FRONT, false); }       // raw50 ran before this if it is Pro photo
             pro = "video_advanced".equals(id); log = pro && "1".equals(m.getSettingValueFromKey("pref_video_advanced_log_mode")); }
         catch (Throwable t) { Log.w(TAG, "iq session", t); }
-        manager = new WeakReference<>(m); proSession = pro; logSession = log; changed = opticalChanged = false;
+        manager = new WeakReference<>(m); proSession = pro; logSession = log; flag(FRONTLOG, Front.session(log)); changed = opticalChanged = false;
         if (log) write(off()); else idle();
     }
 
@@ -134,7 +145,7 @@ public final class Iq {
         if (digital(m)) saveOptical(true); // the app refuses changes while the camera restarts
     }
 
-    /** Adds the switches on the Pro settings page: the border below "Audio level", optical above the app's own (now digital) one, the LOG steps below "Video effects". */
+    /** Adds the switches on the Pro settings page: the border and the one-tap flash below "Audio level", optical above the app's own (now digital) one, the LOG steps below "Video effects". */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void rows(List list) {
         try {
@@ -150,7 +161,8 @@ public final class Iq {
                 CameraPreference p = list.get(i) == null ? null : ((b0) list.get(i)).e();
                 if (p != null && AUDIO_LEVEL.equals(p.getKey())) at = i + 1;
             }
-            list.add(at > 0 ? at : list.size(), new b0(new Row(BORDER), SWITCH, "default_scope"));
+            if (at == 0) at = list.size();
+            list.add(at, new b0(new Row(BORDER), SWITCH, "default_scope")); list.add(at + 1, new b0(new Row(ONE_TAP), SWITCH, "default_scope"));
             list.add(new b0(null, TITLE, "LOG image processing"));
             for (int i = 0; i < OPTICAL; i++) list.add(new b0(new Row(i), SWITCH, "default_scope"));
         } catch (Throwable t) { Log.w(TAG, "iq rows", t); }
@@ -164,13 +176,14 @@ public final class Iq {
         int i = index(key);
         if (i < 0) return false;
         if (i == BORDER) { Border.save(!"0".equals(value)); return true; }
+        if (i == ONE_TAP) { Flash.saveOneTap(!"0".equals(value)); return true; }
         if (i == OPTICAL) { tapOptical(!"0".equals(value)); redraw(page); return true; }
         save(off().substring(0, i) + ("0".equals(value) ? '1' : '0') + off().substring(i + 1));
         return true;
     }
 
     /** "Restore defaults" in the camera settings. */
-    public static void reset() { save(STOCK); saveOptical(true); Raw.reset(); Border.save(true); }
+    public static void reset() { save(STOCK); saveOptical(true); Raw.reset(); Border.save(true); Flash.reset(); }
 
     private static void save(String s) {
         changed |= !s.equals(off()); off = s;
@@ -180,8 +193,8 @@ public final class Iq {
 
     private static final class Row extends CameraPreference {
         private final int i;
-        Row(int i) { this.i = i; mKey = KEY + i; mDefaultValue = "1"; mDisplayTitle = ROWS[i][0]; }
-        @Override public String getValue() { return (i == BORDER ? Border.on() : i == OPTICAL ? optical(manager()) : off().charAt(i) == '0') ? "1" : "0"; }
+        Row(int i) { this.i = i; mKey = KEY + i; mDefaultValue = i == ONE_TAP ? "0" : "1"; mDisplayTitle = ROWS[i][0]; }
+        @Override public String getValue() { return (i == BORDER ? Border.on() : i == ONE_TAP ? Flash.oneTap() : i == OPTICAL ? optical(manager()) : off().charAt(i) == '0') ? "1" : "0"; }
         @Override @SuppressWarnings("unchecked") public <T> T getValue(Class... c) {
             String v = getValue(); Class<?> k = c == null || c.length == 0 ? String.class : c[0];
             return (T) (k == Boolean.class ? (Object) "1".equals(v) : k == Integer.class ? (Object) Integer.valueOf(v) : v);

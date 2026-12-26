@@ -1,5 +1,5 @@
 """x200u-camera-mod: Pro photo (UIMode 16) and Pro video (UIMode 51) use the ordinary 4:3 14-bit sensor modes that
-driver/plain_modes.py adds. LOG keeps vivo's DCG modes; 8K and 120/240 fps keep their own rules.
+driver/plain_modes.py adds. The front camera keeps vivo's 10-bit modes. LOG keeps vivo's DCG modes; 8K and 120/240 fps keep their own rules.
 Usage: patch_selector.py dcg14/stock/etc/PD2454.json driver/stage/etc/PD2454.json"""
 import json, re, sys
 t = open(sys.argv[1], encoding='utf-8').read()
@@ -30,7 +30,13 @@ h, a = a[:j[0]], a[j[0]:]
 a = one(a, ui(51) + r'"VIDEO1610_V2H2"', r'\1"PRO14_30_V2H2"')
 a = re.sub(r'("Type": "FrameRate",\s*"Condition": \["int", "==60", "==50"\],\s*"Result": )"VIDEO16960_V2H2"', r'\1"PRO14_60_V2H2"', a, count=1); assert '"PRO14_60_V2H2"' in a
 c = one(c, ui(51) + r'"VIDEO1610"', r'\1"PRO14_30"')
+# front camera (Camera ID 1): its sensor only has 10-bit modes. Asking for a 14-bit one gives mode 0 (50 MP at 10 fps), which crashes the driver.
+# The photo in High Resolution (SCENARIO 2) does want mode 0: the same rule as in vivo's own photo mode (UIMode 1)
+c = one(c, ui(16) + r'"PRO14_30",\s*"UsecaseSelector": \[', lambda m: m.group(0) + '''
+{ "Type": "Camera ID", "Condition": ["int", "==1"], "Result": "PHOTO", "UsecaseSelector": [
+  { "Type": "SCENARIO", "Condition": ["int", "==2"], "Result": "REMOSAIC" }] },''')
 rule = '''
+{ "Type": "Camera ID", "Condition": ["int", "==1"], "Result": "4k60" },
 { "Type": "UIMode", "Condition": ["int", "==51"], "Result": "PRO14_60", "UsecaseSelector": [
   { "Type": "Tag", "Parameter": ["org.codeaurora.qcamera3.sessionParameters", "EnableSHDR"], "Condition": ["int", "==1"], "Result": "DCGHDR60_LOG" }] },'''
 m = re.search(r'"Type": "FrameRate",\s*"Condition": \["int", "==60", "==50"\],\s*"Result": "VIDEO161060",\s*"UsecaseSelector": \[', c); assert m

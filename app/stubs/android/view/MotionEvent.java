@@ -1,0 +1,1 @@
+package android.view; public final class MotionEvent { public final int getActionMasked(){return 0;} public final int getPointerCount(){return 1;} public final float getX(){return 0;} public final float getY(){return 0;} }

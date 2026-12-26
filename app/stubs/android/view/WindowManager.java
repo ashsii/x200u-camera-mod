@@ -1,0 +1,1 @@
+package android.view; public interface WindowManager { public static class LayoutParams extends ViewGroup.LayoutParams { public float screenBrightness; public LayoutParams(int w, int h){super(w,h);} } }

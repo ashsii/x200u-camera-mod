@@ -1,0 +1,1 @@
+package com.android.camera.setting.preference; public class ListPreference { public com.android.camera.setting.SettingSharePreference mSharePerference; public String getKey(){return null;} public void reloadValues(){} }
