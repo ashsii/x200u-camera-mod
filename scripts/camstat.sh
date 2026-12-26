@@ -1,2 +1,2 @@
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); ADB="$ROOT/rawr-app/.rawr-tools/platform-tools/adb.exe"
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); ADB="$ROOT/rawr-x200u/.rawr-tools/platform-tools/adb.exe"
 "$ADB" shell 'dumpsys media.camera' | sed -n 1,900p | awk -v L="$1" '/Dims:/{d=d" "$2"x"$4; sub(/,/,"",d)} /android.scaler.cropRegion /{if(!c){getline; c=$0}} /android.control.zoomRatio /{if(!z){getline; z=$0}} /activePhysicalId/{if(!p){getline; p=$0}} /videoStabilizationMode /{if(!s){getline; s=$0}} /Operation mode/{o=$3$4} END{gsub(/ +/," ",c); gsub(/ +/," ",z); gsub(/ +/," ",p); gsub(/ +/," ",s); print L" | crop"c" | zoom"z" | phys"p" | eis"s" | mode "o" |"d}'

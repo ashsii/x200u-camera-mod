@@ -1,4 +1,4 @@
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); ADB="$ROOT/rawr-app/.rawr-tools/platform-tools/adb.exe"; D="$ROOT/x200u-camera-mod/vivocamera-13.0.55.17"; mkdir -p "$D/clips"
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); ADB="$ROOT/rawr-x200u/.rawr-tools/platform-tools/adb.exe"; D="$ROOT/x200u-camera-mod/vivocamera-13.0.55.17"; mkdir -p "$D/clips"
 tap() { "$ADB" shell "input tap $1 $2"; sleep "$3"; }
 quality() { tap 765 163 1; tap $1 414 1.5; [ -n "$2" ] && tap $2 556 1.5; tap 540 1250 0.8; }   # x of resolution, x of fps
 frame() { tap 995 163 1.2; tap $1 329 2; tap 540 1500 1; }                                       # 301=16:9 778=Wide

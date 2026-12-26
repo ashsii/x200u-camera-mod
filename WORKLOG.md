@@ -2,8 +2,8 @@
 
 A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
 
-**Last updated:** 2026-12-26 18:15 AEDT
-**State:** mounted and tested (23 files), under its new name x200u-camera-mod. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden, rear cameras only. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. No test files or driver logging are left on the phone. Not tested: hand-held High Resolution photos.
+**Last updated:** 2026-12-26 18:48 AEDT
+**State:** mounted (25 files), under the name x200u-camera-mod. **The green picture in low light in Pro photo is fixed** on 14 and 35 mm (wrong black level, see [Black level](#black-level)). The colours now follow High Resolution. In the darkest parts at 1/1000 s some blue is left. **Still open: Pro video with LOG off on 35 mm is green in low light**, a related fault. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden, rear cameras only. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. No test files or driver logging are left on the phone. Not tested: hand-held High Resolution photos.
 
 ## Contents
 
@@ -62,6 +62,16 @@ su -c "sh /data/adb/x200u-camera-mod/mount.sh status"  # show each file
 | Pro video, LOG on, 24 to 60 fps | 14-bit 4:3 | same sizes, HEVC 10-bit |
 | Video, Frame set to Wide | 10-bit, as stock | 4080x3072 or 1920x1440, 4:3 but cropped (see Limits) |
 
+**Bit depth of RAW photos per lens** (Pro photo, always one single shot):
+
+| Lens | High Resolution on | High Resolution off |
+|---|---|---|
+| 14 mm | 50 MP, 10-bit | 12.5 MP, 14-bit |
+| 35 mm | 50 MP, 10-bit | 12.5 MP, 14-bit |
+| 85 mm | 50 MP, 10-bit | 12.5 MP, 14-bit file with 13 bits of real data |
+
+85 mm is the only lens that could do more than 10 bits at 50 MP in one shot: 12-bit values, by summing its 200 MP readout ([details](#50-mp-with-more-than-10-bits)). This is **not in the mod**. It was measured with the test program only. Until 2026-12-26 about 05:04, 85 mm did differ in High Resolution: it saved the 14-bit 12.5 MP DNG that High Resolution off gives now.
+
 **For open gate, use Pro video.** It covers 99 to 101 % of the width and height of a 4:3 photo on all three lenses, with LOG on or off (LOG on 85 mm was not measured). Stock Pro video covers 75 % of the height.
 
 **Only Pro.** Since 2026-12-26 17:00 Pro photo and Pro video are the only modes, see [Only Pro mode](#only-pro-mode). The row "Video, Frame set to Wide" above can no longer be opened. When another app asks the camera for a photo or video, vivo's normal modes still appear, because Pro cannot hand a picture back.
@@ -80,7 +90,7 @@ SuperRAW is gone from the Pro RAW menu.
 - **85 mm RAW** only uses even code values, so it is effectively 13-bit. The DCG guide found the same with its own capture app, so it is how the Samsung HP9 sensor delivers this mode.
 - **Teleconverter mode** stays 10-bit. Not tested.
 - **High ISO:** the sensor's gain tops out at ISO 800 in the 14-bit modes. Above that the extra brightness is applied in processing, as vivo does for LOG. DNG files shot above ISO 800 therefore look darker than stock DNGs until exposure is raised in the editor.
-- **Near darkness:** previews and JPGs get a slight green tint in the shadows and pink in the highlights. The DNG black level is correct to about 1 code in 16,383.
+- **Near darkness:** the strong green tint of previews and JPGs is fixed (2026-12-26, see [Black level](#black-level)). What is left at ISO 12800 and 1/1000 s: the darkest parts (about 0.2 % brightness) are bluer than in High Resolution, visible on 14 mm and weaker on 35 mm. More correction there would take blue away from the middle tones. At 1/60 s and 1/33 s the colours match. DNG files never had the tint, their black level is right to 0.5 code of 16,383.
 - **EV readout:** with manual ISO above 800 the on-screen EV reads too high (+1.8 where stock shows -2.2 at ISO 12800). At ISO 160 it is the same as stock.
 - **LOG switches:** they act only in Pro video LOG. Distortion correction only exists with Digital stabilization on. "Noise reduction across frames" off alone gives a smoother picture, because the filter within frames gets stronger, so turn both off for real grain. The stock switch "Video noise reduction" stays greyed out in LOG and has no part in this.
 - **LOG switches, not covered:** colour fringe correction and colour noise clean-up still run in LOG and have no switch.
@@ -91,7 +101,9 @@ SuperRAW is gone from the Pro RAW menu.
 
 - [ ] LOG at 4K60: avoid the dropped frames. Find out why the clips with stabilisation at 22:10 hardly dropped any. Not started.
 - [ ] On hold, Video mode is switched off: full-height open gate in Video "Wide". The next step would be to find which driver pipeline fails when video HDR is off. A smaller step: turn standard stabilisation off in Wide, which should raise the coverage from about 60 % to at most 86 % (2632 of 3072 rows). Untested idea: in `EisAddition.isBackNormalEisOn`, swap the string `pref_fish_eye_status` for `pref_video_film_format`.
-- [ ] Check the EV readout and the dark tint in vivo's own LOG mode, to see whether stock has them too.
+- [x] Green picture in low light at default resolution (reported by the user on 2026-12-26), see [Black level](#black-level).
+- [ ] **Pro video with LOG off on 35 mm is green in low light** (found 2026-12-26 18:45: green 2.00 times the mean of red and blue at 1/1000 s, ISO 12800, 4K60; 14 mm is neutral, 1.03). Cause most likely the same: `tune_patcher.py` lets it use the tuning of stock mode 10, whose black level rises to 1032, but the 14-bit readout stays at 1024. Not fixed, because it needs another way than for photos. 30 fps, 85 mm and stock not measured.
+- [ ] Check the EV readout in vivo's own LOG mode, to see whether stock has the same error.
 - [x] LOG switches (goal 6), see [Image processing switches](#image-processing-switches-in-log).
 - [x] "Restore defaults" resets the seven LOG switches and optical stabilisation, and stays in Pro (2026-12-26 17:03).
 - [ ] LOG switches, not tested: stabilisation on 35 and 85 mm with distortion correction off (geometry only measured on 14 mm), picture stability while walking with distortion correction off, single switches on 35 and 85 mm (only all on and all off).
@@ -112,7 +124,7 @@ SuperRAW is gone from the Pro RAW menu.
 
 ### Files that are replaced
 
-23 files are covered by bind mounts. Nothing is written to the system or vendor partitions. The list with checksums is [targets.txt](targets.txt).
+25 files are covered by bind mounts. Nothing is written to the system or vendor partitions. The list with checksums is [targets.txt](targets.txt).
 
 | File | Change | Made by |
 |---|---|---|
@@ -123,6 +135,7 @@ SuperRAW is gone from the Pro RAW menu.
 | `libvivo.vas.adapter.vcf.so` | High Resolution with RAW takes one 50 MP frame at every ISO | [vas_patcher.py](driver/vas_patcher.py) |
 | `com.qti.sensor.*.so` (3) | Correct gain for the added modes | [gain_patcher.py](driver/gain_patcher.py) |
 | `com.qti.feature2.gs.sm8750.so` | Pro video uses the image tuning of the matching stock mode | [tune_patcher.py](driver/tune_patcher.py) |
+| `com.qti.tuned.pd2454_imx06c.bin`, `..._imx06c_wide.bin` | Right black level for the added 14-bit modes on 35 and 14 mm | [black_patcher.py](driver/black_patcher.py) |
 | `com.qti.feature2.generic/rtmcx.sm8750.so` | Internal RAW stream is 16-bit when LOG is off | [raw16_patcher.py](driver/raw16_patcher.py) |
 | `libvcf_platform.so` | Tells the photo engine that Pro RAW is 14-bit | [rawbits_patcher.py](driver/rawbits_patcher.py) |
 | `libvcf_configure.so` | 4080-wide video uses the 3840 pipeline, so photos while recording work | [qsol_patcher.py](driver/qsol_patcher.py) |
@@ -169,7 +182,39 @@ vivo's tuning files (`com.qti.tuned.*.bin`) hold separate tuning for each sensor
 | 35 mm | 25 to 8 | 26 to 10 |
 | 85 mm | 39 to 9 | 40 to 16 |
 
-These are the modes stock uses in Pro video. The function `ChxUtils::FillTuningModeData` exists in about 35 driver libraries, but the running driver uses the copy in `com.qti.feature2.gs.sm8750.so`. `scripts/whichlib.py` shows this by reading the driver's function pointers. Photos (scene 48) are not changed, because they already look like stock.
+These are the modes stock uses in Pro video. The function `ChxUtils::FillTuningModeData` exists in about 35 driver libraries, but the running driver uses the copy in `com.qti.feature2.gs.sm8750.so`. `scripts/whichlib.py` shows this by reading the driver's function pointers. Photos (scene 48) are not changed there. They use the default look, which matches stock in normal light. In low light its black level was wrong, see the next section.
+
+### Black level
+
+**What went wrong.** At default resolution the preview and the JPG turned green in low light on 14 and 35 mm, strongest at a fast shutter speed with ISO 12800. The driver subtracts a black level from every colour before it applies the white balance. It takes the value from the tuning file (`com.qti.tuned.*.bin`), which has separate values for each sensor mode. The added modes had no entry, so they got the default values. Those are made for the 10-bit readouts, whose black rises with the gain. The black of the 14-bit readout stays at 1024. vivo's own 14-bit modes also have 1024 at every gain.
+
+| Lens | Default value, low gain | Default value, high gain (200 and more) | Real black, 14-bit |
+|---|---|---|---|
+| 14 mm | 1023 to 1024 | 1032 to 1038 | 1024 |
+| 35 mm | 1024 | 1027 to 1029 | 1024 |
+| 85 mm | 1024 | 1024 | 1024 |
+
+So on 14 mm about 12 codes too many were taken away. In the dark test scene (1/1000 s, ISO 12800) blue has only about 10 codes of light, red 17 and green 26. Blue and red went to zero, green was left. DNG files were not affected, because they are saved before this step.
+
+**The fix.** [black_patcher.py](driver/black_patcher.py) adds entries for modes 31 and 32 (14 mm) and 25 and 26 (35 mm) to the two tuning files. They hold only the black level, once for the front end (`demuxblklevel142_tfe_v2`) and once for the OFE (`demuxblklevel142_ofe_v2`). Everything else still comes from the default. No existing entry changes, so High Resolution, LOG and other apps get the same values as before (`blacktab.py`, before against after: only the four new modes differ).
+
+| Gain | 14 mm (R Gr Gb B) | 35 mm (R Gr Gb B) |
+|---|---|---|
+| below 45 | 1024 | 1024 |
+| 45 to 75 | 1025 | 1025 |
+| 75 to 115 | 1026 | 1026 |
+| above 115 | 1028 1027 1027 1027 | 1027 1027 1027 1026 |
+
+The table can hold half steps too (1027.5 for blue gave a result between 1027 and more). The values at high gain are 2 to 4 above the real black on purpose. With exactly 1024 the dark parts turned purple, because noise below zero is cut off and what is left gets brighter through the white balance. High Resolution was the reference for choosing them, with fixed and with automatic white balance.
+
+**Tuning file format** (`com.qti.tuned.pd2454_*.bin`). Section table: pointer at 0xA0, count at 0xA4. Length minus 4 at 0x1C, CRC32 in the last 4 bytes. Sections in the file in the order 0, 3, 2, 1:
+
+| Section | Content |
+|---|---|
+| 0 | module versions, 60 bytes each: index, name, version, type, node, data offset, size, data id |
+| 3 | table of data objects, 16 bytes each: id, offset, size, id of the first identical object |
+| 2 | tree of modes: 56 bytes for the root, then 24 bytes per node (id, value and type, leaf number, parent). 20 leaves after each mode node, one per group of modules. Type 1 = sensor mode, 2 = use case, 3 = feature, 4 = scene |
+| 1 | the data |
 
 ### Image processing switches in LOG
 
@@ -416,17 +461,18 @@ setprop persist.sys.log.ctrl yes; setprop persist.sys.camera.log yes; stop hal_c
 
 ## Building and testing
 
-Run from this folder in Git Bash. `adb` and Python are in the neighbouring project, `../rawr-app/.rawr-tools`, so that folder has to stay there. Python always goes through `../rawr-app/.rawr-tools/uv/uv.exe`.
+Run from this folder in Git Bash. `adb` and Python are in the neighbouring project, `../rawr-x200u/.rawr-tools`, so that folder has to stay there (it was in `../rawr-app` until 2026-12-26 18:07). Python always goes through `../rawr-x200u/.rawr-tools/uv/uv.exe`.
 
 **Git.** Remote `origin` is https://github.com/ashsii/x200u-camera-mod, which is public. [.gitignore](.gitignore) ignores everything except our own sources and documents. vivo's app and driver files (also patched ones), photos, videos, app settings and the guide in `rawr-dcg14-notes/` with its two scripts (`driver/hal_patcher.py`, `driver/chromatix_patcher.py`) never go there, so the repository alone cannot build the mod: the stock files have to be pulled from the phone.
 
 ```sh
-U="../rawr-app/.rawr-tools/uv/uv.exe run --no-project --with unicorn --with capstone --with pyelftools python -X utf8"
+U="../rawr-x200u/.rawr-tools/uv/uv.exe run --no-project --with unicorn --with capstone --with pyelftools python -X utf8"
 $U driver/gain_patcher.py driver/work/sens driver/stage/camera   # build one patch into driver/stage
 $U driver/test_gain.py                                           # emulate it against the stock library
-../rawr-app/.rawr-tools/uv/uv.exe run --no-project --with keystone-engine python driver/iq_patcher.py driver/work/iq driver/work/iq/out   # then copy the three files to driver/stage
+../rawr-x200u/.rawr-tools/uv/uv.exe run --no-project --with keystone-engine python driver/iq_patcher.py driver/work/iq driver/work/iq/out   # then copy the three files to driver/stage
 $U selector/patch_selector.py dcg14/stock/etc/PD2454.json driver/stage/etc/PD2454.json
-../rawr-app/.rawr-tools/uv/uv.exe run --no-project --with keystone-engine python driver/vas_patcher.py driver/work/vas/libvivo.vas.adapter.vcf.so driver/stage/libvivo.vas.adapter.vcf.so 0x12ee00
+../rawr-x200u/.rawr-tools/uv/uv.exe run --no-project --with keystone-engine python driver/vas_patcher.py driver/work/vas/libvivo.vas.adapter.vcf.so driver/stage/libvivo.vas.adapter.vcf.so 0x12ee00
+$U driver/black_patcher.py driver/work/tuned driver/stage/camera   # black level of the added modes, checks its input
 $U driver/tune_patcher.py driver/work/tunelibs driver/stage; $U driver/test_tune.py driver/work/tunelibs driver/stage
 bash app/build.sh                                                # rebuild the app, about 2 minutes
 bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also copies the app
@@ -458,8 +504,86 @@ bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also c
 | `scripts/geom.sh <reference> <video>...` | Lens distortion of a video against an uncorrected photo or clip |
 | `scripts/noise.py <video>...` | Noise of a static clip: how much it repeats from frame to frame and pixel to pixel |
 | `scripts/noisetex.py <dng> <video>...` | Noise texture of videos against an unfiltered RAW photo |
+| `scripts/tintcmp.py <High Resolution.png> <screenshot.png>...` | Colour of a preview against the High Resolution preview of the same scene, for four brightness groups (1.00 = same) |
+| `scripts/tint.py`, `scripts/patch_wb.py` | Colour of screenshots and JPGs by brightness, and at fixed places of the test scene |
+| `scripts/dngblack.py <dng>...` | Black level per colour, levels and white balance of DNG files |
+| `scripts/tunemod.py`, `scripts/blacktab.py` | Versions of a module in a tuning file, and the black level per sensor mode and gain |
+| `scripts/strs.py` | Text search in program files |
+
+`hr.sh` also has `res def` and `res hr` (switch the resolution and check with the sensor mode that it took), `wbset` and `wbset auto` (fixed white balance and back) and `lens 14`, `35` or `85`.
 
 ## Test results
+
+### Green tint in low light, 2026-12-26, 18:03 to 18:50
+
+Dim scene, phone lying still, Pro photo RAW. High Resolution (10-bit, one gain, vivo's own tuning) is the reference for the colours. This was the user's idea.
+
+**Before the fix, 14 mm, auto white balance.** Green divided by the mean of red and blue in the preview, 1.00 is neutral:
+
+| Shutter | Default resolution | High Resolution |
+|---|---|---|
+| 1/1000 s, ISO 12800 | 2.37 to 2.68 | 0.98 to 0.99 |
+| 1/60 s, ISO 2151 | 0.95 | 0.95 |
+
+At 1/250 s blue was already too low (4.05 % against 8.05 % in the middle tones). DNG black was 1024 within 0.5 code on every colour at 1/1000 and 1/8000 s.
+
+**Cause confirmed:** with the default black level set to 1024 for a test, and nothing else changed, the value at 1/1000 s went from 2.37 to 1.03.
+
+**Red and blue against High Resolution** (`tintcmp.py`, 1/1000 s, ISO 12800, white balance fixed to bulb, 1.00 = same colour). Four groups of picture parts, from 20-40 % to 80-100 % in order of brightness:
+
+| Lens | Version | Red | Blue |
+|---|---|---|---|
+| 14 mm | before | 0.70 0.64 0.48 0.60 | 0.54 0.23 0.22 0.24 |
+| 14 mm | first fix, 1027 for all colours | 1.47 1.36 1.19 1.04 | 1.15 0.68 0.63 0.83 |
+| 14 mm | second fix, blue 1026 | 1.08 1.07 0.95 0.91 | 1.67 0.89 0.83 1.06 |
+| 35 mm | before | 0.66 0.62 0.60 0.69 | 0.53 0.41 0.43 0.48 |
+| 35 mm | first fix, 1027 for all colours | 1.13 0.99 0.92 0.94 | 0.99 0.75 0.78 0.81 |
+| 35 mm | **installed** | 1.16 1.01 0.94 0.94 | 1.34 0.98 0.97 0.99 |
+| 85 mm | not changed, no fix needed | 1.06 0.99 1.00 0.98 | 1.05 0.93 0.88 0.96 |
+
+- Darkest parts, red green blue in % of full brightness, second fix: 14 mm 0.13 0.11 0.26 (High Resolution 0.13 0.13 0.13), 35 mm 0.20 0.10 0.27 (0.23 0.18 0.24).
+- 85 mm was compared at ISO 3200 as shown on screen.
+
+**With automatic white balance, as in normal use**, blue is boosted more. On 14 mm the second fix then had clearly blue shadows, so blue was raised from 1026 to 1027. Same measure, 1/1000 s, ISO 12800, 14 mm:
+
+| Blue at high gain | Red | Blue | Darkest parts, R G B in % |
+|---|---|---|---|
+| 1026 (second fix) | 1.11 1.15 1.14 1.06 | 2.01 0.99 0.79 0.86 | 0.21 0.20 0.68 |
+| **1027, installed** | 1.04 1.05 1.04 1.03 | 1.72 0.85 0.70 0.91 | 0.17 0.16 0.39 |
+| 1027.5 | 1.05 1.05 1.05 1.05 | 1.07 0.60 0.51 0.80 | 0.18 0.16 0.25 |
+| High Resolution | 1 | 1 | 0.20 0.19 0.22 |
+
+1026.5 gave no valid picture (almost black, taken too early), 1028 was not measured. The High Resolution preview is about 1.5 times darker than the default one at the same manual settings here.
+
+Other shutter speeds, automatic white balance. 14 mm with the second fix, 35 mm as installed:
+
+| Lens | Shutter | Red | Blue |
+|---|---|---|---|
+| 14 mm | 1/250 s | 1.00 1.08 1.12 1.09 | 0.83 0.88 0.89 0.93 |
+| 14 mm | 1/60 s | 0.98 1.03 1.04 1.04 | 0.97 0.96 0.95 0.95 |
+| 35 mm | 1/1000 s | 1.03 1.09 1.05 1.06 | 1.13 1.01 0.93 0.98 |
+| 35 mm | 1/250 s | 0.99 1.03 1.01 1.03 | 1.06 1.01 1.00 0.99 |
+| 35 mm | 1/60 s | 1.00 1.01 1.01 1.02 | 0.99 0.97 0.98 0.97 |
+
+**Saved photos** (green divided by the mean of red and blue, whole JPG; 14 mm with the second fix):
+
+| Photo | Before | Fixed | High Resolution |
+|---|---|---|---|
+| 14 mm, 1/1000 s, ISO 12800 | 0.84, shadows black with red noise | 0.92, shadows visible, bluish | 0.57 (purple) |
+| 35 mm, 1/1000 s, ISO 12800 | not taken | 1.08 | 0.56 (purple) |
+| 14 mm, auto, 1/33 s, ISO 1223 and 1334 | not taken | 0.97 | 0.96 |
+| 35 mm, auto, 1/33 s, ISO 1093 and 1090 | not taken | 1.00 | 1.00 |
+
+- DNGs are still 14-bit (black 1024, white 16368), High Resolution still 50 MP 10-bit (sensor modes 11 and 13).
+- Installed version: modes 31, 25 and 39 open, 25 files patched, no new crash record (`tombstone_01`, 05:44, is still the newest).
+- Pro video LOG 4K60, 14 mm, second fix: mode 5, 4080x3072 HEVC 10-bit, 158 frames, 59.7 fps, longest gap 33 ms.
+- Pro video LOG off 4K60, 1/1000 s, ISO 12800: 14 mm 1.03 (neutral), 35 mm **2.00 (green)**, see [Open work](#open-work).
+- Not tested with the installed 14 mm file: photos, 1/250 and 1/60 s. It differs from the second fix only in blue above gain 115, by 1 code. Also not tested: daylight, 85 mm photos, ISO between 1300 and 12800 with fixed settings, other apps.
+- High Resolution itself with the first fixed files: 0.97 to 1.01 on 14 mm, 0.96 to 1.08 on 35 mm against before, so unchanged.
+- The High Resolution JPG at 1/1000 s is itself purple (0.57 on the scale of the first table), so saved JPGs cannot be judged against it that far down.
+- Not valid, not used: one High Resolution photo meant for 14 mm was 35 mm (zoom tap missed, used as 35 mm above), the first High Resolution screenshots (the menu tap missed, it was default resolution), one run at 1.5x instead of 0.6x, and the first comparisons of blue with auto white balance (it had started in the dark and settled on another value).
+
+**Earlier results this affects:** brightness and colour of previews and JPGs at default resolution on 14 and 35 mm at high ISO were measured with the wrong black level. In the sections below that is the almost dark scene at ISO 12800 under "Brightness fix". It was not repeated. DNG results and results in normal light are not affected.
 
 ### Brightness fix, 2026-12-25
 
@@ -766,6 +890,9 @@ The first column comes from other clips with the same settings than the last two
 
 Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 
+- **2026-12-26, 18:00 to 18:48** The user reported a strong green tint in low light in 14-bit Pro photo, for example at 1/1000 s, and asked to use High Resolution as the reference. Found the cause (black level of the default tuning, too high for the 14-bit modes), confirmed it with test files, chose the values against High Resolution, and added the two tuning files to the mod: 25 files. First installed at 18:33, blue on 14 mm changed and installed again at 18:44 (65029c07dd85c9f8 for 14 mm, d40d983b804b2712 for 35 mm). No new crash record. Found on the way: Pro video with LOG off on 35 mm is green in low light, still open. At 18:42 the user had Messages open during a test, no taps went there. Afterwards 25 test files, the driver logs, the `debug` folder and temporary files were deleted from the phone and logging turned off. Camera folder as before (17,488 files), app settings the same as before except time stamps. This log was only updated from 18:36 on, not during the first half of the work.
+- **2026-12-26 18:07** The tools folder was moved from `../rawr-app/.rawr-tools` to `../rawr-x200u/.rawr-tools` (not by this session). Path changed in 19 scripts, `adb` and Python work.
+- **2026-12-26 18:20** The user asked why the log does not name a different bit depth for 85 mm in High Resolution. It is the same as on the other lenses now. Added a table per lens under "What works".
 - **2026-12-26, 18:00 to 18:15** Moved this folder from `rawr-app/` to `vscode Projects/x200u-camera-mod` at the user's request. The tool paths in 19 files were changed to `../rawr-app/.rawr-tools`. Checked from there: phone reachable, 23 files mounted, helpers load, `vas_patcher.py` gives the same file, `app/build.sh` gives the same app (d4eda5b090ca4e27). Local git repository made and linked to GitHub, nothing committed or uploaded yet. Nothing changed on the phone.
 - **2026-12-26, 17:43 to 17:55** Renamed version mounted and tested: single 50 MP shots on all three lenses, everything else as before. 21 test files deleted, 17,482 files in the camera folder as before. `AGENTS.md` is now in this folder (moved at 17:44, not by the assistant), link corrected.
 - **2026-12-26, 17:36 to 17:45** The user asked to rename everything to x200u-camera-mod (until then cam-stock-mod). Renamed: the project folder, the folder on the phone (`/data/adb/`), the app package (`x200ucameramod`, hyphens are not allowed there), the APK, the system properties, the log tag, the file with the user's switch settings (moved, content unchanged). Older entries here use the new name too. App and four driver files rebuilt, because the property names are inside them. The first try to rename the folder failed, my own shell was still in it.
@@ -829,4 +956,4 @@ Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 - **about 03:00** Ported the 4:3 14-bit DCG patches from the RAWR guide to this build. Gave the mod its first name.
 - **about 02:00** Open gate video.
 
-App settings as the user has them (2026-12-26 17:50): Pro photo, RAW, High Resolution, 0.6x, auto ISO and shutter, EV -0.7, spot metering, flash off. All seven LOG switches off, optical stabilisation on, digital off. The settings from before all testing are in `bitdepth/prefs-before.xml`.
+App settings as the user has them (2026-12-26 18:00, unchanged after the work): Pro photo, RAW, default resolution, 0.6x, auto ISO and shutter, auto white balance, EV -0.7, spot metering, flash off. Pro video: 0.6x, 4K60, LOG on. LOG switches: the first six off, distortion correction on. The settings from before all testing are in `bitdepth/prefs-before.xml`.

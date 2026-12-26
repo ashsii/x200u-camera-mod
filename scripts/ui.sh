@@ -1,3 +1,3 @@
 # ui.sh: list controls as "text | id | desc | x y"
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); ADB="$ROOT/rawr-app/.rawr-tools/platform-tools/adb.exe"
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); ADB="$ROOT/rawr-x200u/.rawr-tools/platform-tools/adb.exe"
 "$ADB" shell 'uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1; cat /data/local/tmp/ui.xml; rm -f /data/local/tmp/ui.xml' | grep -oE '<node [^>]*>' | sed -E 's/.* text="([^"]*)".*resource-id="([^"]*)".*content-desc="([^"]*)".*(clickable|checked)="(true|false)".*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1|\2|\3|\6 \7 \8 \9/' | awk -F'|' '{split($4,b," "); sub(".*:id/","",$2); if($1$2$3!="") print $1" | "$2" | "$3" | "int((b[1]+b[3])/2)" "int((b[2]+b[4])/2)}'

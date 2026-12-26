@@ -1,7 +1,7 @@
 # vcmp.sh <out.png> <video>... : middle frame of each clip side by side, and its mean linear brightness (centre 16:9 part, so 4:3 and 16:9 clips compare)
 cd "$(dirname "${BASH_SOURCE[0]}")/../bitdepth"; o=$1; shift; i=0; T="C:/Users/user/AppData/Local/Temp/claude/s/761629999838/scratchpad/vf"; mkdir -p "$T"; rm -f "$T"/*.png
 for v in "$@"; do i=$((i+1)); ffmpeg -v error -y -ss 1.5 -i $v -frames:v 1 "$T/$(printf %02d $i).png" & done; wait
-../../rawr-app/.rawr-tools/uv/uv.exe run --no-project --with pillow --with numpy python -I - "$T" "$o" "$@" <<'PY'
+../../rawr-x200u/.rawr-tools/uv/uv.exe run --no-project --with pillow --with numpy python -I - "$T" "$o" "$@" <<'PY'
 import sys, glob; from PIL import Image; import numpy as np
 fs = sorted(glob.glob(sys.argv[1] + '/*.png')); W = 330; ims = []
 for f, n in zip(fs, sys.argv[3:]):

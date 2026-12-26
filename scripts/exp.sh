@@ -1,6 +1,6 @@
 # source after env.sh and probe.sh. expw <mode> <changes...> : experimental 14 mm sensor file; exp35 the same for 35 mm; expoff : normal files back
 MB=/data/adb/x200u-camera-mod/vendor/camera; X=x200u-camera-mod/driver
-pyi() { rawr-app/.rawr-tools/uv/uv.exe run -q --no-project python -I "$@"; }
+pyi() { rawr-x200u/.rawr-tools/uv/uv.exe run -q --no-project python -I "$@"; }
 provider() { $A shell "am force-stop com.android.camera; su -c 'killall -9 vendor.qti.camera.provider-service_64 vivocameraserver cameraserver'; sleep 1"; }
 swapin() { for f in "$@"; do [ $(stat -c %s "$f" 2>/dev/null || echo 0) -gt 40000 ] || { echo "MISSING $f"; return 1; }; n=$(basename "$f"); $A push "$f" /data/local/tmp/camprobe/x.bin >/dev/null
   $A shell "su -c 'cat /data/local/tmp/camprobe/x.bin > $MB/$n; sha256sum /vendor/lib64/camera/$n'" | grep -q "$(sha256sum "$f" | cut -c1-64)" || { echo "COPY FAILED $n"; return 1; }; done; }

@@ -1,5 +1,5 @@
 # source me from the folder above x200u-camera-mod. vclip <label>: record ~2.5 s, pull it, print codec bit depth and the live camera state
-A=./rawr-app/.rawr-tools/platform-tools/adb.exe; B=x200u-camera-mod/bitdepth; export MSYS_NO_PATHCONV=1
+A=./rawr-x200u/.rawr-tools/platform-tools/adb.exe; B=x200u-camera-mod/bitdepth; export MSYS_NO_PATHCONV=1
 ls_cam() { $A shell 'ls /sdcard/DCIM/Camera' | tr -d '\r' | sort; }
 state() { $A shell 'dumpsys media.camera' | awk '/Dims:/{sub(/,/,"",$6);sub(/,/,"",$4);d=d" "$2"x"$4":"$6} END{print "streams"d}'; bash x200u-camera-mod/scripts/watch.sh show | grep RES | sed -E 's/.*RES:([a-zA-Z0-9_.]*\.)?//; s/ +/ /g' | awk -F: '{v[$1]=$2} END{for(k in v) printf "%s%s; ",k,v[k]; print ""}'; }
 vclip() { local n; ls_cam > $B/a.txt; $A shell 'input tap 540 2007; sleep 2.2'; echo "== $1"; state; $A shell 'input tap 540 2007; sleep 2'; ls_cam > $B/b.txt

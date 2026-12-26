@@ -21,3 +21,5 @@ driver vendor/libcamxofehwl.so /vendor/lib64/libcamxofehwl.so d6518107a787306383
 driver vendor/libcamxhwlipedriver.so /vendor/lib64/libcamxhwlipedriver.so 5833ebdf93895de16db6a3aac758f84092b2820ea901bc10f6390c825cec079b u:object_r:vendor_file:s0
 driver vendor/libeis_process.so /vendor/lib64/libeis_process.so 1c920bcf7aeb633c37dad0bfcfc176524c03787ad1801bc18f1792305acd37d1 u:object_r:same_process_hal_file:s0
 driver vendor/libvivo.vas.adapter.vcf.so /vendor/lib64/libvivo.vas.adapter.vcf.so 1e06fbed4e3e140658e368e4d5337562fcc08bf8bceb78548aa605446fdd9037 u:object_r:vendor_file:s0
+driver vendor/camera/com.qti.tuned.pd2454_imx06c.bin /vendor/lib64/camera/com.qti.tuned.pd2454_imx06c.bin 0a2e433edc0d067b603d9a24d0427e2cf3112307a1420fb8a1b2009f6b539869 u:object_r:vendor_file:s0
+driver vendor/camera/com.qti.tuned.pd2454_imx06c_wide.bin /vendor/lib64/camera/com.qti.tuned.pd2454_imx06c_wide.bin 5b838c10dda76182dc641a9c2e44a913630175e303be30aabacc4f47e4ce9311 u:object_r:vendor_file:s0

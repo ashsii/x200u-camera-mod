@@ -1,5 +1,5 @@
 # sheet.sh <out.png> <in.png>... : put screenshots side by side (360 px wide each)
-"$(dirname "${BASH_SOURCE[0]}")/../../rawr-app/.rawr-tools/uv/uv.exe" run --no-project --with pillow python -I -c "
+"$(dirname "${BASH_SOURCE[0]}")/../../rawr-x200u/.rawr-tools/uv/uv.exe" run --no-project --with pillow python -I -c "
 import sys
 from PIL import Image
 a=[Image.open(p).convert('RGB').resize((360,792)) for p in sys.argv[2:]]

@@ -1,5 +1,5 @@
 # builds the 50 MP two-frame patches from the stock files in driver/work. Usage (from the folder above x200u-camera-mod): bash x200u-camera-mod/driver/hdr50/build.sh [vas aec merge restore]
-D=x200u-camera-mod/driver; U="rawr-app/.rawr-tools/uv/uv.exe run -q --no-project --with pyelftools --with keystone-engine --with capstone --with ziglang python -I"; O=$D/work/hdr; mkdir -p $O
+D=x200u-camera-mod/driver; U="rawr-x200u/.rawr-tools/uv/uv.exe run -q --no-project --with pyelftools --with keystone-engine --with capstone --with ziglang python -I"; O=$D/work/hdr; mkdir -p $O
 inj() { $U $D/hdr50/inject.py "$@"; }
 for w in ${*:-vas aec merge restore}; do case $w in
 vas) inj $D/work/vas/libvivo.vas.adapter.vcf.so $O/libvivo.vas.adapter.vcf.so 1e06fbed4e3e1406 $D/hdr50/vas.c prop=0x12ee00 hook:0xf61a4:plan:keep;;

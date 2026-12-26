@@ -16,3 +16,8 @@ dial() { local x n v w d i; [ $1 = iso ] && { x=270; n=ISO; } || { x=450; n="Shu
 # tab <Photo|Video|Pro|More> : opens that mode (the tabs move after each switch, so the place is looked up). sw : the button beside the shutter (Pro photo <-> Pro video, elsewhere front camera)
 tab() { local p; p=$(ui | grep -E "^\|$1Mode\|" | head -1); [ -n "$p" ] && $A shell "$G t ${p##*|}; sleep 2.5" || echo "no tab $1"; }
 sw() { local p; p=$(ui | grep -E "Switch to Pro" | head -1); [ -n "$p" ] && { $A shell "$G t ${p##*|}; sleep 3"; echo "$p"; } || echo "no Pro switch"; }
+# res def|hr : sets the resolution and checks with the sensor mode that it took (menu taps sometimes miss). wbset : fixed white balance (bulb), for comparing colours; wbset auto : back
+res() { local i x m; [ $1 = hr ] && x=782 || x=296; for i in 1 2 3; do ui | grep -q "|High Resolution\|High Resolution|" || $A shell "$G t 540 171; sleep 1.3"; $A shell "$G t $x 437; sleep 2"; ui | grep -q "High Resolution" && $A shell "$G t 540 1100; sleep 1"; m=$(km | grep -oE "index: [0-9]+" | grep -oE "[0-9]+"); case $1$m in hr1|hr2|def31|def25|def39) echo "res $1, mode $m"; return;; esac; done; echo "FAILED res $1, mode $m"; return 1; }
+wbset() { ui | grep -q "Selected.*White\|White balance.*|88 " || $A shell "$G t 630 1680; sleep 1.2"; ui | grep -q "White balance.*|88 1503" || { echo "FAILED wb panel not open"; return 1; }; $A shell "$G t $([ "$1" = auto ] && echo 88 || echo 550) 1513; sleep 1; t 630 1680; sleep 0.8"; ui | grep "|White"; }
+# lens 14|35|85 : zoom button, checked with the sensor
+lens() { local x; case $1 in 14) x=427;; 35) x=526;; 85) x=650;; esac; $A shell "$G t $x 1540; sleep 2"; km; }
