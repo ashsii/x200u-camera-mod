@@ -1,0 +1,1 @@
+package android.graphics; public final class Bitmap { public enum Config { ARGB_8888 } public static Bitmap createBitmap(int w, int h, Config c){return null;} public void setDensity(int d){} public void eraseColor(int c){} public void getPixels(int[] p, int o, int s, int x, int y, int w, int h){} }

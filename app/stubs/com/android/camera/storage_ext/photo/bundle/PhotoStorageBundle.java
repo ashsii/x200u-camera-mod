@@ -1,1 +1,1 @@
-package com.android.camera.storage_ext.photo.bundle; public class PhotoStorageBundle { public byte[] J(){return null;} }
+package com.android.camera.storage_ext.photo.bundle; public class PhotoStorageBundle { public byte[] J(){return null;} public String d(){return null;} public long F(){return 0;} public long a0(){return 0;} }

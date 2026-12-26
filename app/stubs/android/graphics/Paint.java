@@ -1,0 +1,1 @@
+package android.graphics; public class Paint { public Paint(int f){} public enum Align { CENTER } public void setTextAlign(Align a){} public void setColor(int c){} public void setTextSize(float s){} public Typeface setTypeface(Typeface t){return t;} }

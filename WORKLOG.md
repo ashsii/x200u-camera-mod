@@ -2,8 +2,8 @@
 
 A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
 
-**Last updated:** 2026-12-26 18:48 AEDT
-**State:** mounted (25 files), under the name x200u-camera-mod. **The green picture in low light in Pro photo is fixed** on 14 and 35 mm (wrong black level, see [Black level](#black-level)). The colours now follow High Resolution. In the darkest parts at 1/1000 s some blue is left. **Still open: Pro video with LOG off on 35 mm is green in low light**, a related fault. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden, rear cameras only. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. No test files or driver logging are left on the phone. Not tested: hand-held High Resolution photos.
+**Last updated:** 2026-12-26 19:52 AEDT
+**State:** mounted (25 files), under the name x200u-camera-mod. **Pro photo has the formats RAW+JPG, RAW (only the DNG) and JPG** (goal 12), installed and tested on 14, 35 and 85 mm. **The green picture in low light in Pro photo is fixed** on 14 and 35 mm (wrong black level, see [Black level](#black-level)). The colours now follow High Resolution. In the darkest parts at 1/1000 s some blue is left. **Still open: Pro video with LOG off on 35 mm is green in low light**, a related fault. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden, rear cameras only. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. No test files or driver logging are left on the phone. Not tested: hand-held High Resolution photos.
 
 ## Contents
 
@@ -33,6 +33,7 @@ What the user asked for, in order:
 9. In Pro photo the flash can be used with RAW.
 10. All modes except Pro are off, and the mode bar is hidden (asked on 2026-12-26, 16:45).
 11. The mod, its folder and all internal names are x200u-camera-mod (asked on 2026-12-26, 17:36).
+12. In Pro photo the old format "RAW", which saves a DNG and a JPG, is called **RAW+JPG**. A new format **RAW** saves only the DNG (asked on 2026-12-26, about 19:00).
 
 DCG (dual conversion gain) means the sensor reads each pixel at two gains and merges them. The result has 14 bits instead of 10, which adds four stops of highlight range.
 
@@ -54,10 +55,12 @@ su -c "sh /data/adb/x200u-camera-mod/mount.sh status"  # show each file
 
 | Mode | Sensor readout | File |
 |---|---|---|
-| Pro photo, RAW | 14-bit 4:3 | 14-bit DNG, 4096x3072 (85 mm 4080x3072), plus JPG |
-| Pro photo, JPG only | 14-bit 4:3 | 4096x3072 JPG |
-| Pro photo, High Resolution, RAW | one 50 MP 10-bit shot at every ISO (stock: up to ISO 500, 12.5 MP above) | 50 MP 10-bit DNG and 50 MP JPG, 8192x6144 (85 mm 8160x6144) |
-| Pro photo, High Resolution, JPG only | as stock: 50 MP up to ISO 500, 12.5 MP above | 50 MP JPG, enlarged above ISO 500 |
+| Pro photo, RAW+JPG | 14-bit 4:3 | 14-bit DNG, 4096x3072 (85 mm 4080x3072), plus JPG |
+| Pro photo, RAW | 14-bit 4:3 | the same DNG, no JPG |
+| Pro photo, JPG | 14-bit 4:3 | 4096x3072 JPG |
+| Pro photo, High Resolution, RAW+JPG | one 50 MP 10-bit shot at every ISO (stock: up to ISO 500, 12.5 MP above) | 50 MP 10-bit DNG and 50 MP JPG, 8192x6144 (85 mm 8160x6144) |
+| Pro photo, High Resolution, RAW | the same | the same DNG, no JPG |
+| Pro photo, High Resolution, JPG | as stock: 50 MP up to ISO 500, 12.5 MP above | 50 MP JPG, enlarged above ISO 500 |
 | Pro video, LOG off, 24 to 60 fps | 14-bit 4:3 | 4080x3072 (4K) or 1920x1440 (1080p), HEVC 8-bit |
 | Pro video, LOG on, 24 to 60 fps | 14-bit 4:3 | same sizes, HEVC 10-bit |
 | Video, Frame set to Wide | 10-bit, as stock | 4080x3072 or 1920x1440, 4:3 but cropped (see Limits) |
@@ -76,7 +79,7 @@ su -c "sh /data/adb/x200u-camera-mod/mount.sh status"  # show each file
 
 **Only Pro.** Since 2026-12-26 17:00 Pro photo and Pro video are the only modes, see [Only Pro mode](#only-pro-mode). The row "Video, Frame set to Wide" above can no longer be opened. When another app asks the camera for a photo or video, vivo's normal modes still appear, because Pro cannot hand a picture back.
 
-SuperRAW is gone from the Pro RAW menu.
+The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW" in log entries and tests before 2026-12-26 19:00 means today's RAW+JPG.
 
 ## Limits
 
@@ -114,6 +117,8 @@ SuperRAW is gone from the Pro RAW menu.
 - [ ] High Resolution, not tested: hand-held photos, daylight, burst.
 - [x] Dark flash when switching lenses in High Resolution RAW (reported by the user on 2026-12-26). It came from the merge, which is gone.
 - [x] Only Pro mode, mode bar hidden (goal 10).
+- [x] Formats RAW+JPG, RAW (only the DNG) and JPG in Pro photo (goal 12).
+- [ ] Format RAW, not tested: the camera opened from the lock screen, the telephoto extender, a full memory, bracketing and interval shooting in High Resolution.
 - [ ] High Resolution on 85 mm, possible later, not asked for: one 200 MP shot summed to 50 MP gives 12-bit values, see [below](#50-mp-with-more-than-10-bits).
 - [x] Flash with RAW in Pro photo (goal 9). With manual ISO or shutter the flash stays off, as stock.
 - [ ] High Resolution, not tested: bracketing, interval shooting, teleconverter.
@@ -128,7 +133,7 @@ SuperRAW is gone from the Pro RAW menu.
 
 | File | Change | Made by |
 |---|---|---|
-| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, only Pro mode | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java) |
+| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, formats RAW+JPG and RAW, only Pro mode | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Raw.java](app/src/x200ucameramod/Raw.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java) |
 | `libcamxofehwl.so`, `libcamxhwlipedriver.so`, `libeis_process.so` | Steps that can be switched off in LOG | [iq_patcher.py](driver/iq_patcher.py) |
 | `com.qti.sensormodule.*.bin` (5) | 14-bit modes made full 4:3, plus the added copies with normal gain limits | [sensor_43.py](driver/sensor_43.py), then [plain_modes.py](driver/plain_modes.py) |
 | `PD2454.json` | Pro photo and Pro video choose the added modes. High Resolution keeps the stock mode on all lenses | [patch_selector.py](selector/patch_selector.py) |
@@ -427,6 +432,18 @@ Test helpers: [scripts/sw.sh](scripts/sw.sh) (`swvid` records lens switches and 
 
 What the registers do, found by switching them off in vivo's 12.5 MP 14-bit mode 10: 32d8/32d9 is the offset (0x0f00 = 960), 3182 is the ratio between the gains. The output there is high gain reading x (16 / ratio) + offset. 3205 and 3206 set to 1 let the sensor rearrange the colours at 50 MP (modes 11 and 13), 0 gives the raw 2x2 colour blocks (mode 4).
 
+### RAW+JPG and RAW
+
+The format menu in Pro photo has three entries: RAW+JPG, RAW and JPG. Code: [Raw.java](app/src/x200ucameramod/Raw.java), hooks in [build.py](app/build.py).
+
+- **Setting.** The app's own setting (`pref_new_raw_format_key`) stays "1" for both RAW formats, so its rules and the stock app after a reboot see plain RAW. Which of the two is meant is in the mod's own settings (`rawonly` in `x200u_camera_mod_iq.xml`, default RAW+JPG). "Restore defaults" sets the format to JPG, vivo's default, and clears the flag.
+- **Top button.** The app has no RAW+JPG icon. The mod draws one in the same colour, with "RAW" above "+JPG".
+- **Saving.** The app runs three save requests per photo: a temporary JPG for the gallery button, the DNG and the final JPG. The two JPG requests share a capture id, the DNG is matched to the final JPG by its time stamp. With RAW the two JPG requests run but write nothing, no entry in the media database and no file. They still report "done", because the app counts them. So no JPG is written and deleted again.
+- **No DNG, keep the JPG.** If the app makes no DNG request for a photo (for example if the format changes between the shutter tap and the exposure), the final JPG is saved as usual, so the photo is not lost. If the DNG request exists but saving it fails, there is no JPG to fall back on.
+- **Gallery button.** With RAW it opens the DNG. Stock marks DNGs as "only for the lock screen's list", the mod clears that mark for these DNGs. The photo counts as pending until the DNG is saved (at most 60 s), and a tap in that time waits up to 3 s, as on stock.
+- **After an app start** the gallery button shows the newest photo. Stock looks only for JPGs there, the mod also accepts DNGs. With a DNG and a JPG of the same second it takes the JPG.
+- The phone still computes the JPG for each shot, because its photo engine needs that step. RAW is therefore not faster than RAW+JPG.
+
 ### Flash with RAW
 
 Stock forces the flash off while RAW is on, and sets the format to JPG when the flash is switched on. [build.py](app/build.py) removes both rules (`FlashRuleState`, `ProRawRuleState`, `RawRuleSate`) and lets RAW follow the JPG rule on the telephoto lens (`FlashAddition.isNotNeedSpecialFlashDeal`). On 85 mm the flash goes off when switching to that lens, as with JPG, and can be switched on again there.
@@ -478,12 +495,13 @@ bash app/build.sh                                                # rebuild the a
 bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also copies the app
 ```
 
-`deploy.sh` does not mount. Run `mount.sh on` afterwards. To remove a file from `targets.txt`, run `mount.sh off driver` first, while the old list is still on the phone.
+`deploy.sh` does not mount, but it stops the camera app, so do not run it during a test. Run `mount.sh on` afterwards. To remove a file from `targets.txt`, run `mount.sh off driver` first, while the old list is still on the phone.
 
 | Script | Use |
 |---|---|
 | `scripts/shot.sh <zoom x>...` | Pro photo with each zoom button (427, 526, 650), reports sensor mode and crashes |
 | `scripts/hr.sh` | Functions for High Resolution: `hron`, `hroff`, `pick` (tap a menu item by name), `ui` (what is on screen), `hrshot <label> <zoom x>` (one photo, pulls the files, lists crashes) |
+| `scripts/fmt.sh` | Functions for the photo formats: `fmt both`, `raw` or `jpg` picks one in the menu, `fshot <label> [seconds] [taps]` takes photos and counts the new DNG and JPG files, `galbtn` prints the file the gallery button opens, `fquick` taps it right after the shutter. Source it after `lab.sh` and `hr.sh` |
 | `scripts/hrinfo.py`, `scripts/hrcmp.py` | Size, levels, ISO of DNG and JPG files. Detail and brightness of several JPGs side by side |
 | `scripts/rawdirect.py <dng>...` | Which codes a DNG uses and how much noise neighbouring pixels share |
 | `scripts/hires.sh <zoom x>...` | High Resolution photo with each zoom button, reports sensor mode and crashes |
@@ -513,6 +531,34 @@ bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also c
 `hr.sh` also has `res def` and `res hr` (switch the resolution and check with the sensor mode that it took), `wbset` and `wbset auto` (fixed white balance and back) and `lens 14`, `35` or `85`.
 
 ## Test results
+
+### RAW+JPG, RAW and JPG in Pro photo, 2026-12-26, 19:07 to 19:46
+
+Installed: app a8b15f7089349204 (fifth build, 19:42). Driver files unchanged. Phone lying still in a dim room. Files were counted in the camera folder before and after each shot. No new crash record (`tombstone_01`, 05:44, is still the newest), no unfinished media entries where checked.
+
+| Test | Build | New files |
+|---|---|---|
+| Version before the change, old "RAW" | - | 1 DNG, 1 JPG |
+| RAW, default resolution, 14 mm, single shots | 1 to 4 | only DNGs |
+| RAW, series of 3, 4 and 10 taps, 14 mm | 1 to 4 | 3, 4 and 10 DNGs |
+| RAW, default resolution, 35 and 85 mm | 4, 3 | 1 DNG each |
+| RAW, High Resolution, 14, 35 and 85 mm | 3 | 1 DNG each |
+| RAW, 1 s and 4 s, 35 mm | 4 | 1 DNG each |
+| RAW with bracketing (3 shots) | 4 | 3 DNGs |
+| RAW with interval shooting, stopped after 9 s | 4 | 8 DNGs |
+| RAW with flash "Turn on", 14 mm | 4 | 1 DNG, ISO 92 at 1/100 s (without flash ISO 5893 at 1/17 s), so it fired. The DNG's own flash tag says "off" |
+| RAW, series of 3, 14 mm | **final** | 3 DNGs |
+| RAW, format menu tapped right after the shutter | **final** | 1 DNG. The menu tap did not change the format |
+| RAW+JPG, 14 mm | 1 to 4, **final** | 1 DNG and 1 JPG each time |
+| JPG, default and High Resolution | 1, 4, **final** (default only) | 1 JPG each |
+| Pro video LOG 4K60, 14 mm | **final** | 4080x3072 HEVC 10-bit, 140 frames, mode 5 (14-bit) |
+
+- **DNG contents** (RAW, no JPG): 14 and 35 mm 4096x3072, 85 mm 4080x3072, black 1024, white 16368, so 14-bit as before. High Resolution 35 mm 8192x6144 and 85 mm 8160x6144, black 64, white 1023. The 14 mm High Resolution file was not read.
+- **Photo without a DNG:** a test build that pretends the DNG is missing (fdfa127c2bbaa78b) kept the JPG in 4 of 4 shots, and the gallery button opened it.
+- **Gallery button:** opens the newest DNG after a single shot, a series, bracketing, 4 s, flash, a visit to Pro video, and an app restart. After RAW+JPG it opens the JPG, also after a restart.
+- **Tap on the gallery button right after the shutter:** 0.1 s ignored, 0.3 s opens the new DNG. In High Resolution 0.3 and 1 s are ignored, 2 s opens it. RAW+JPG does the same in High Resolution, so this is how the app works.
+- **Menu and button:** the menu shows RAW+JPG, RAW, JPG. The button changes with each choice, also directly between the two RAW formats. RAW stays selected after an app restart. "Restore defaults" gives JPG.
+- **Not tested:** the camera opened from the lock screen, the telephoto extender, a full memory, hand-held photos, bracketing and interval shooting in High Resolution. The final build differs from the fourth only in keeping the JPG when there is no DNG, so only the rows marked final were repeated with it.
 
 ### Green tint in low light, 2026-12-26, 18:03 to 18:50
 
@@ -890,6 +936,10 @@ The first column comes from other clips with the same settings than the last two
 
 Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 
+- **2026-12-26, 19:47 to 19:52** Cleaned up: deleted the 85 test files (84 photos, 1 clip) from the phone, the camera folder then matched the list from 19:07. App settings put back from the backup of 19:04 (RAW+JPG, as before), app logging off, temporary files removed.
+- **2026-12-26, 19:30 to 19:46** Tested RAW with 1 s and 4 s, bracketing, interval shooting, flash and "Restore defaults", all fine. Added: a RAW photo without a DNG request keeps its JPG. Checked with a test build that forces this (4 of 4). Final build mounted at 19:42, main tests repeated.
+- **2026-12-26, 19:20 to 19:30** Second to fourth build. The gallery button opens the DNG (its "only for the lock screen's list" mark is cleared, and the photo counts as pending until the DNG is saved), also after an app start. RAW+JPG icon enlarged.
+- **2026-12-26, 19:00 to 19:20** The user asked to rename RAW to RAW+JPG and to add a RAW format that saves only the DNG (goal 12). Read how the app builds the menu and saves a photo. Baseline shot at 19:07 with the installed version: one DNG and one JPG. Wrote `Raw.java` and the hooks, first build at 19:13, mounted at 19:14. It wrote the right files (RAW 3 of 3 photos only DNG, plus a series of 4; RAW+JPG 2 of 2 both; JPG 1 of 1), but the gallery button still opened the last JPG: the DNG request has no capture id, so it was never matched to its photo. Now matched by time stamp. The first test script wrongly put 7 of the user's hidden files (`.cache`, six unfinished Rawr videos) on the list of test files to delete. Taken off again at 19:17, nothing had been deleted.
 - **2026-12-26, 18:00 to 18:48** The user reported a strong green tint in low light in 14-bit Pro photo, for example at 1/1000 s, and asked to use High Resolution as the reference. Found the cause (black level of the default tuning, too high for the 14-bit modes), confirmed it with test files, chose the values against High Resolution, and added the two tuning files to the mod: 25 files. First installed at 18:33, blue on 14 mm changed and installed again at 18:44 (65029c07dd85c9f8 for 14 mm, d40d983b804b2712 for 35 mm). No new crash record. Found on the way: Pro video with LOG off on 35 mm is green in low light, still open. At 18:42 the user had Messages open during a test, no taps went there. Afterwards 25 test files, the driver logs, the `debug` folder and temporary files were deleted from the phone and logging turned off. Camera folder as before (17,488 files), app settings the same as before except time stamps. This log was only updated from 18:36 on, not during the first half of the work.
 - **2026-12-26 18:07** The tools folder was moved from `../rawr-app/.rawr-tools` to `../rawr-x200u/.rawr-tools` (not by this session). Path changed in 19 scripts, `adb` and Python work.
 - **2026-12-26 18:20** The user asked why the log does not name a different bit depth for 85 mm in High Resolution. It is the same as on the other lenses now. Added a table per lens under "What works".
@@ -956,4 +1006,4 @@ Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 - **about 03:00** Ported the 4:3 14-bit DCG patches from the RAWR guide to this build. Gave the mod its first name.
 - **about 02:00** Open gate video.
 
-App settings as the user has them (2026-12-26 18:00, unchanged after the work): Pro photo, RAW, default resolution, 0.6x, auto ISO and shutter, auto white balance, EV -0.7, spot metering, flash off. Pro video: 0.6x, 4K60, LOG on. LOG switches: the first six off, distortion correction on. The settings from before all testing are in `bitdepth/prefs-before.xml`.
+App settings as the user has them (2026-12-26 19:04, put back after the work): Pro photo, RAW+JPG (called RAW until 19:00), default resolution, 0.6x, auto ISO and shutter, auto white balance, EV -0.7, spot metering, flash off. Pro video: 0.6x, 4K60, LOG on. LOG switches: the first six off, distortion correction on. The settings from before all testing are in `bitdepth/prefs-before.xml`.

@@ -1,0 +1,1 @@
+package com.android.camera.storage_ext.model; import android.net.Uri; public class StorageCompleteModel { public Uri k(){return null;} public void T(Uri u){} public void P(String path){} public void M(boolean gallery){} public void N(boolean lockScreenOnly){} }

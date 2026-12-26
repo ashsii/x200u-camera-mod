@@ -3,6 +3,7 @@ import android.util.Pair; import java.util.*;
 public abstract class CameraPreference {
     protected String mKey, mDefaultValue, mDisplayTitle, mValue;
     public String getKey(){return mKey;}
+    public java.util.concurrent.CopyOnWriteArrayList<HashMap<String, Object>> getDataItems(){return null;}
     public void setDisplayTitle(String s){}
     public abstract <T> T getCurrentData();
     public abstract HashMap<String, Object> getCurrentItem();

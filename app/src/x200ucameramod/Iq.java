@@ -47,7 +47,7 @@ public final class Iq {
     private static volatile boolean changed, opticalChanged, logSession, proSession;
     private static volatile WeakReference<ISettingManager> manager;
 
-    private static SharedPreferences store() { return ActivityThread.currentApplication().getSharedPreferences("x200u_camera_mod_iq", 0); }
+    static SharedPreferences store() { return ActivityThread.currentApplication().getSharedPreferences("x200u_camera_mod_iq", 0); }
 
     private static String off() {
         if (off == null) try {
@@ -118,6 +118,7 @@ public final class Iq {
     }
 
     private static ISettingManager manager() { return manager == null ? null : manager.get(); }
+    static String module() { ISettingManager m = manager(); return m == null ? null : id(m); }
 
     /** The other stabilization switch may have changed too: redraw the page after the tapped switch has finished moving. */
     private static void redraw(RecyclerView.Adapter a) {
@@ -161,7 +162,7 @@ public final class Iq {
     }
 
     /** "Restore defaults" in the camera settings. */
-    public static void reset() { save(STOCK); saveOptical(true); }
+    public static void reset() { save(STOCK); saveOptical(true); Raw.reset(); }
 
     private static void save(String s) {
         changed |= !s.equals(off()); off = s;

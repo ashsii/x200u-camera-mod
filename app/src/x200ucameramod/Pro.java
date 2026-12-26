@@ -13,7 +13,6 @@ import com.android.camera.utils.SizeUtil;
 import com.android.vcamera.backend.util.CameraNativeMetaUtil;
 import com.android.vcamera.core.vif.vcf.util.ReflectUtil;
 import java.lang.reflect.Method;
-import java.util.Arrays;
 
 /** x200u-camera-mod: Pro mode reads the rear sensors in 14-bit DCG at 4:3. Called from small hooks that app/build.py inserts. */
 public final class Pro {
@@ -61,8 +60,7 @@ public final class Pro {
         } catch (Throwable t) { Log.w(TAG, "dng", t); return c; }
     }
 
-    /** RAW menu keeps "RAW" and "JPG", drops "SuperRAW". Runs each time the app rebuilds that menu. */
     public static void rawMenu(UIListPreference p) {
-        try { p.filterUnSupportValues(Arrays.asList("0", "1")); } catch (Throwable t) { Log.w(TAG, "rawMenu", t); }
+        try { Raw.menu(p); } catch (Throwable t) { Log.w(TAG, "rawMenu", t); }
     }
 }

@@ -1,1 +1,1 @@
-package com.android.camera.setting.preference; public class UIListPreference { public void filterUnSupportValues(java.util.List<String> l){} }
+package com.android.camera.setting.preference; public abstract class UIListPreference extends com.android.camera.setting.api.CameraPreference { public void filterUnSupportValues(java.util.List<String> l){} public void setLocalData(java.util.List<java.util.HashMap<String, Object>> l){} }

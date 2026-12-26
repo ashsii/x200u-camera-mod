@@ -1,0 +1,1 @@
+package android.graphics.drawable; public class BitmapDrawable extends Drawable { public BitmapDrawable(android.content.res.Resources r, android.graphics.Bitmap b){} public void draw(android.graphics.Canvas c){} }

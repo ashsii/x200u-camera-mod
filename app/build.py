@@ -32,6 +32,9 @@ def early(getmgr, call, ret):
         return body[:i] + code + body[i:]
     return fn
 
+def one(fn):                                                       # these methods have no free register
+    return lambda b: fn(b.replace('    .locals 0\n', '    .locals 1\n', 1))
+
 mset = f'L{SC};->mSetting:Lcom/android/camera/setting/SettingManager;'
 method('r9/i', ' l0(Landroid/util/Size;Z)', early('Lw8/a;->q:' + ISM, 'videoSize', SIZE))
 method(SC, ' getVideoVideoFilmSize(', early(mset, 'videoSize', SIZE))
@@ -52,6 +55,43 @@ method('com/android/camera/setting/SettingSupportManager', ' resetAdvanceRAWClos
 method('com/android/camera/featureconfig/configuration/scenery/SceneryConfiguration', ' isSupportSideSrawButton(', lambda b: re.sub(r'(?m)^\s*iget-boolean p0,.*$', '    const/4 p0, 0x0', b))
 f = os.path.join(S, 'i4/a.smali'); t = open(f).read(); assert t.count('= "2"') == 1; open(f, 'w', newline='\n').write(t.replace('= "2"', '= "x200u-camera-mod-off"'))
 
+
+# RAW+JPG and RAW (only the DNG) in Pro photo (Raw.java). d = PhotoSavingRequest, e = RawPhotoSavingRequest, f = ThumbnailSavingRequest.
+RW = 'Lx200ucameramod/Raw;->'; REQ = 'com/android/camera/storage_ext/photo/request/'; D = f'L{REQ}d;'; BUN = 'Lcom/android/camera/storage_ext/photo/bundle/PhotoStorageBundle;'
+CP = 'Lcom/android/camera/setting/api/CameraPreference;'; UL = 'Lcom/android/camera/setting/preference/UIListPreference;'; TOP = 'com/android/camera/advanced/ui/commonui/topui/'
+def swap(a, b, n=1):
+    def fn(t): assert t.count(a) == n, (a, t.count(a)); return t.replace(a, b)
+    return fn
+method(UL[1:-1], ' getCurrentItem()Ljava/util/HashMap;', enter(f'invoke-static {{p0}}, {RW}item({UL})Ljava/util/HashMap;\nmove-result-object v0\nif-eqz v0, :x200ucameramod_stock\nreturn-object v0\n:x200ucameramod_stock'))
+def pick(b):
+    b, n = re.subn(r'(invoke-static \{p2\}, Ljava/lang/String;->valueOf\(Ljava/lang/Object;\)Ljava/lang/String;\n(?:\s*\.line \d+\n|\s*\n)*\s*move-result-object p2\n)', rf'\1\n    invoke-static {{p1, p2}}, {RW}pick({CP}Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object p2\n', b); assert n == 1, n; return b
+method(TOP + 'extension/domain/wrappers/MenuStateWrapper_ProRaw', ' changeSetting(', pick)
+def button(b):
+    b, n = re.subn(r'(?m)^(    invoke-virtual \{p0, \w+, \w+, v2\}, (L[\w/]+/AbstractViewPresenter;)->initButton\(.*)$', rf'\1\n\n    iget-object v0, p0, \2->mView:Landroid/view/View;\n\n    invoke-static {{v0, p0}}, {RW}button(Landroid/view/View;L{TOP}presenters/RawPresenter;)V', b); assert n == 2, n; return b
+for m in (' update()V', ' onSettingChanged('): method(TOP + 'presenters/RawPresenter', m, button)
+def last(b): a, k, z = b.rpartition('    return-void\n'); assert k; return f'{a}    invoke-static {{p0}}, {RW}made({D})V\n\n{k}{z}'
+method(REQ + 'd', f' <init>({BUN}Ltd/j;)V', last)
+method(REQ + 'd', f' preAddImageToMediaStore({BUN})', enter(f'invoke-static {{p0}}, {RW}skip({D})Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nconst/4 v0, 0x0\nreturn-object v0\n:x200ucameramod_go'))
+method(REQ + 'd', ' saveImageSyncIfNeed()V', enter(f'invoke-static {{p0}}, {RW}skip({D})Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nreturn-void\n:x200ucameramod_go'))
+for c in 'df': method(REQ + c, ' notifyStoreResult()V', enter(f'invoke-static {{p0}}, {RW}done({D})Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nreturn-void\n:x200ucameramod_go'))
+MOD = 'Lcom/android/camera/storage_ext/model/StorageCompleteModel;'
+def dngdone(b): a, k, z = b.rpartition('    return-void\n'); return swap('    const/4 p0, 0x0\n', '    const/4 v0, 0x0\n')(a).replace(f'{{p1, p0}}, {MOD}->M(Z)V', f'{{p1, v0}}, {MOD}->M(Z)V') + f'    invoke-static {{p0, p1}}, {RW}dng({D}{MOD})V\n\n{k}{z}'
+method(REQ + 'e', ' fillStorageCompleteModelData(', one(dngdone))
+f = os.path.join(S, 'com/android/camera/module/photobase/k.smali'); t = open(f, encoding='utf-8').read(); x = '.field protected mThumbnailAddition:'; assert t.count(x) == 1; open(f, 'w', encoding='utf-8', newline='\n').write(t.replace(x, '.field public mThumbnailAddition:'))
+SUP = f'    invoke-super {{p0}}, {D}->onImageSaveComplete()V\n'
+method(REQ + 'e', ' onImageSaveComplete()V', swap(SUP, SUP + f'\n    invoke-static {{p0}}, {RW}saved({D})V\n'))
+def path(b):
+    x = 'invoke-virtual {p1}, Lcom/android/camera/storage_ext/photo/bundle/BasicStorageBundle;->d()Ljava/lang/String;'; a, k, z = b.rpartition(x); assert b.count(x) == 3
+    return a + f'invoke-static {{p1}}, {RW}path({BUN})Ljava/lang/String;' + z
+method('com/android/camera/module/photobase/a0', f' O2({BUN})V', path)
+# at app start the gallery button shows the newest photo; stock looks only for JPGs. With a DNG and a JPG of the same second the JPG comes first (sorted by name).
+method('com/android/camera/addition/thumbnail/ThumbnailHelper', ' getLastImageThumbnail(', swap(r"mime_type=\'image/jpeg\' AND", r"mime_type IN (\'image/jpeg\',\'image/x-adobe-dng\') AND"))
+for c in ('a', 'b', 'd', 'e', 'f', 'SnapShotPhotoSavingRequest', 'AIVisionMotionPhotoSaveRequest'):      # members Raw.java uses
+    f = os.path.join(S, REQ + c + '.smali'); t = open(f, encoding='utf-8').read(); t, n = re.subn(r'(?m)^(\.method )protected( abstract)?( fillStorageCompleteModelData\()', r'\1public\2\3', t); assert n == 1, (c, n)
+    if c == 'd':
+        t, n = re.subn(r'(?m)^(\.field )protected( (?:mCallback|storageCompleteModel|mPhotoStorageBundle):)', r'\1public\2', t); assert n == 3, n
+        t = t.replace('\n# direct methods\n', '\n.field public x200uShot:Ljava/lang/Object;\n\n\n# direct methods\n', 1); assert 'x200uShot' in t
+    open(f, 'w', encoding='utf-8', newline='\n').write(t)
 
 # High Resolution in Pro photo: tell the photo engine whether the format is RAW (property debug.x200u-camera-mod.raw50). With RAW, driver/vas_patcher.py then takes
 # real 50 MP frames at every ISO; stock does so only up to ISO 500.
@@ -91,8 +131,6 @@ method(UI + 'SettingsUI', ' L6()V', enter(f'invoke-static {{}}, {IQ}reset()V'), 
 
 # Only Pro mode, mode bar hidden (Modes.java).
 MO = 'Lx200ucameramod/Modes;->'; SET = 'com/android/camera/setting/'; stop = lambda a: f'invoke-static {{{a}}}, {MO}ignore(%s)Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nreturn-void\n:x200ucameramod_go'
-def one(fn):                                                       # these methods have no free register
-    return lambda b: fn(b.replace('    .locals 0\n', '    .locals 1\n', 1))
 for m in ('changeSetting', 'changeSettingOnCameraActivityPause'): method(SET + 'SettingManager', f' {m}({STR}{STR})V', one(enter(stop('p1, p2') % (STR + STR))))
 method(SET + 'SettingManager', ' batchChange(Ljava/util/List;)V', one(enter(stop('p1') % 'Ljava/util/List;')))
 method(SET + 'SettingBusinessContext', f' createModuleInfo({STR}Z)', enter(f'invoke-static {{p1}}, {MO}id({STR}){STR}\nmove-result-object p1\ninvoke-static {{p2}}, {MO}front(Z)Z\nmove-result p2'))

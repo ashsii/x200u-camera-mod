@@ -1,0 +1,1 @@
+package com.android.camera.module.photobase; public class k implements td.j { public com.android.camera.addition.thumbnail.ThumbnailAddition mThumbnailAddition; public void onStoreCompleted(com.android.camera.storage_ext.model.StorageCompleteModel m){} }
