@@ -1,0 +1,136 @@
+"""Build the patched stock camera APK. Usage: build.py <work dir> <stock.apk> <out.apk>
+
+<work dir>/c2 = apktool-decoded classes2.dex, <work dir>/c3 = apktool-decoded classes3.dex from patch.py (open gate sizes),
+<work dir>/dex/classes.dex = compiled app/src. Adds hooks to classes2 and classes3, adds app/src as classes8.dex.
+All other zip entries keep their exact bytes and offsets; new code is appended."""
+import os, re, struct, subprocess, sys, zipfile, zlib
+W, STOCK, OUT = sys.argv[1:4]; HERE = os.path.dirname(os.path.abspath(__file__)); S = os.path.join(W, 'c2', 'smali'); S3 = os.path.join(W, 'c3', 'smali')
+PRO = 'Lx200ucameramod/Pro;->'; ISM = 'Lcom/android/camera/setting/api/ISettingManager;'
+SC = 'com/android/camera/setting/SettingCameraCharacteristicsManager'; SIZE = 'Landroid/util/Size;'; RECT = 'Landroid/graphics/Rect;'
+
+def method(path, sig, fn, S=S):
+    """Apply fn(body) to the one method whose .method line contains sig."""
+    f = os.path.join(S, path + '.smali'); t = open(f, encoding='utf-8').read()
+    m = [x for x in re.finditer(r'(?ms)^\.method [^\n]*\n.*?^\.end method', t) if sig in x.group().split('\n', 1)[0]]
+    assert len(m) == 1, (path, sig, len(m)); a, b = m[0].span(); new = fn(m[0].group())
+    assert new != m[0].group(), (path, sig, 'unchanged')
+    open(f, 'w', encoding='utf-8', newline='\n').write(t[:a] + new + t[b:]); print('hook', path, sig)
+
+def enter(code):
+    """Insert code at method entry."""
+    def fn(body):
+        i = re.search(r'(?m)^\.method[^\n]*\n\s*\.locals \d+\n(?:\s*\.(?:param|annotation)[\s\S]*?\.end (?:param|annotation)\n)*', body).end()
+        return body[:i] + '\n    ' + code.strip().replace('\n', '\n    ') + '\n' + body[i:]
+    return fn
+
+def early(getmgr, call, ret):
+    """At method entry: r = Pro.call(manager); if (r != null) return r;"""
+    def fn(body):
+        n = int(re.search(r'\.locals (\d+)', body).group(1)); assert n >= 1
+        code = f'\n    move-object/from16 v0, p0\n    iget-object v0, v0, {getmgr}\n    invoke-static {{v0}}, {PRO}{call}({ISM}){ret}\n    move-result-object v0\n    if-eqz v0, :x200ucameramod_stock\n    return-object v0\n    :x200ucameramod_stock\n'
+        i = re.search(r'(?m)^\.method[^\n]*\n\s*\.locals \d+\n(?:\s*\.(?:param|annotation)[\s\S]*?\.end (?:param|annotation)\n)*', body).end()
+        return body[:i] + code + body[i:]
+    return fn
+
+mset = f'L{SC};->mSetting:Lcom/android/camera/setting/SettingManager;'
+method('r9/i', ' l0(Landroid/util/Size;Z)', early('Lw8/a;->q:' + ISM, 'videoSize', SIZE))
+method(SC, ' getVideoVideoFilmSize(', early(mset, 'videoSize', SIZE))
+method(SC, ' getPreviewSize(Lcom', early(mset, 'previewSize', SIZE))
+method(SC, ' getDefaultPreviewArea(', early(mset, 'previewArea', RECT))
+
+def dng(b):
+    x = '    invoke-direct {v2, v3, v4}, Landroid/hardware/camera2/DngCreator;-><init>('; assert b.count(x) == 1
+    return b.replace(x, f'    invoke-static {{p1, v3, v4}}, {PRO}dng(Lcom/android/camera/storage_ext/photo/bundle/RawPhotoStorageBundle;Landroid/hardware/camera2/CameraCharacteristics;Landroid/hardware/camera2/CaptureResult;)Landroid/hardware/camera2/CameraCharacteristics;\n\n    move-result-object v3\n\n' + x)
+method('com/android/camera/storage_ext/photo/request/e', ' k(Lcom', dng)
+
+# SuperRAW off: menu entry removed, its value never matches, and the Landscape mode shortcut hidden.
+def menus(b):
+    m = re.findall(r'invoke-virtual \{(\w+)\}, (Lcom/android/camera/setting/preference/UIListPreference;)->reloadValues\(\)V', b); assert len(m) == 1
+    x = f'    invoke-virtual {{{m[0][0]}}}, {m[0][1]}->reloadValues()V'; assert b.count(x) == 1
+    return b.replace(x, f'    invoke-static {{{m[0][0]}}}, {PRO}rawMenu({m[0][1]})V\n\n' + x)
+method('com/android/camera/setting/SettingSupportManager', ' resetAdvanceRAWCloseToJPG(', menus)
+method('com/android/camera/featureconfig/configuration/scenery/SceneryConfiguration', ' isSupportSideSrawButton(', lambda b: re.sub(r'(?m)^\s*iget-boolean p0,.*$', '    const/4 p0, 0x0', b))
+f = os.path.join(S, 'i4/a.smali'); t = open(f).read(); assert t.count('= "2"') == 1; open(f, 'w', newline='\n').write(t.replace('= "2"', '= "x200u-camera-mod-off"'))
+
+
+# High Resolution in Pro photo: tell the photo engine whether the format is RAW (property debug.x200u-camera-mod.raw50). With RAW, driver/vas_patcher.py then takes
+# real 50 MP frames at every ISO; stock does so only up to ISO 500.
+method('q3/d', ' o()Lcom/android/camera/cameradevice/api/param/SessionParam;', lambda b: b.replace('    return-object v0\n',
+    '    invoke-static {v0}, Lx200ucameramod/Iq;->raw50(Lcom/android/camera/cameradevice/api/param/SessionParam;)V\n    return-object v0\n').replace(    # p0 is reused at the end, so the mode's id is read at the start
+    f'    iget-object v1, p0, Lw8/a;->q:{ISM}\n', f'    iget-object v1, p0, Lw8/a;->q:{ISM}\n\n    invoke-static {{v1}}, Lx200ucameramod/Iq;->photo({ISM})V\n', 1) if b.count('return-object') == 1 else b)
+
+# Flash with RAW in Pro photo. Stock forces the flash off while RAW is on (FlashRuleState) and sets the format to JPG when the flash is switched on (both RAW rules).
+# The rules for manual ISO or shutter stay as they are. isNotNeedSpecialFlashDeal: on the telephoto lens RAW now follows the same flash rule as JPG.
+RULE = 'com/android/camera/setting/rule/states/'
+def flashraw(b):
+    b, n = re.subn(r'(invoke-virtual \{v6, v(?:8|12)\}, Ljava/lang/String;->equals\(Ljava/lang/Object;\)Z\n(?:\s*\.line \d+\n|\s*\n)*\s*move-result v8\n(?:\s*\.line \d+\n|\s*\n)*)\s*if-nez v8, :cond_15\n', r'\1', b); assert n == 2, n; return b
+method(RULE + 'FlashRuleState', ' changeState(', flashraw)
+for r in ('ProRawRuleState', 'RawRuleSate'):
+    method(RULE + r, ' changeState(', enter('const-string v0, "pref_camera_flashmode_key"\ninvoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nconst/4 v0, 0x0\nreturn-object v0\n:x200ucameramod_go'))
+method('com/android/camera/addition/flash/FlashAddition', ' isNotNeedSpecialFlashDeal()Z', enter('const/4 v0, 0x0\nreturn v0'))
+
+# Switches for the processing steps in Pro video LOG (Iq.java).
+IQ = 'Lx200ucameramod/Iq;->'; UI = 'com/android/camera/ui/settingsui/'; STR = 'Ljava/lang/String;'
+method('x8/k', ' s()Lcom', enter(f'invoke-virtual {{p0}}, Lx8/k;->q()Lw8/a;\nmove-result-object v0\niget-object v0, v0, Lw8/a;->q:{ISM}\ninvoke-static {{v0}}, {IQ}session({ISM})V'))
+method('com/android/camera/setting/SettingBusinessContext', ' updateCurrentModule(', enter(f'invoke-static {{}}, {IQ}idle()V'))
+method('com/android/camera/globalclass/CameraActivityPauseState', ' setPause(Z)V', enter(f'invoke-static {{p0}}, {IQ}pause(Z)V'))
+# Optical stabilization in Pro video asks Iq.optical() instead of the setting that also controls the digital one.
+def optical(b):
+    a, k, z = b.partition('"pref_video_advanced_eis"'); assert k and k not in z
+    z, n = re.subn(r'invoke-interface \{(\w+), v0, \w+\}, ' + re.escape(ISM) + r'->getSettingValueFromKey\(Ljava/lang/String;\[Ljava/lang/Class;\)Ljava/lang/Object;', rf'invoke-static {{\1}}, {IQ}optical({ISM})Ljava/lang/Boolean;', z)
+    assert n == 3, n; return a + k + z
+method('com/android/camera/addition/ois/OisAddition', ' videoAdvancedNeedOis()Z', optical)
+def rows(b):
+    m = re.findall(r'(?m)^    invoke-virtual \{v\d+, (v\d+)\}, Lcom/android/camera/ui/settingsui/b0;->O\(Ljava/util/List;\)V$', b); assert len(m) == 1
+    return re.sub(r'(?m)^(    invoke-virtual \{v\d+, v\d+\}, Lcom/android/camera/ui/settingsui/b0;->O\(Ljava/util/List;\)V)$', lambda x: f'    invoke-static {{{m[0]}}}, {IQ}rows(Ljava/util/List;)V\n\n' + x.group(1), b)
+method(UI + 'i2', ' h0(Ljava/util/ArrayList;)V', rows, S3)
+method(UI + 'ae', f' o({STR}Landroid/widget/TextView;', enter(f'invoke-static/range {{p0 .. p0}}, {IQ}summary({STR}){STR}\nmove-result-object v0\nif-eqz v0, :x200ucameramod_stock\nreturn-object v0\n:x200ucameramod_stock'), S3)
+method(UI + 'SettingsAdapter', f' T1({STR}{STR}{STR})V', enter(f'invoke-static {{p0, p2, p3}}, {IQ}set(Landroidx/recyclerview/widget/RecyclerView$Adapter;{STR}{STR})Z\nmove-result v0\nif-eqz v0, :x200ucameramod_stock\nreturn-void\n:x200ucameramod_stock'), S3)
+method(UI + 'SettingsViewPagerUI', ' M()V', enter(f'invoke-static {{}}, {IQ}closed()V'), S3)
+method(UI + 'SettingsUI', ' L6()V', enter(f'invoke-static {{}}, {IQ}reset()V'), S3)
+
+# Only Pro mode, mode bar hidden (Modes.java).
+MO = 'Lx200ucameramod/Modes;->'; SET = 'com/android/camera/setting/'; stop = lambda a: f'invoke-static {{{a}}}, {MO}ignore(%s)Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nreturn-void\n:x200ucameramod_go'
+def one(fn):                                                       # these methods have no free register
+    return lambda b: fn(b.replace('    .locals 0\n', '    .locals 1\n', 1))
+for m in ('changeSetting', 'changeSettingOnCameraActivityPause'): method(SET + 'SettingManager', f' {m}({STR}{STR})V', one(enter(stop('p1, p2') % (STR + STR))))
+method(SET + 'SettingManager', ' batchChange(Ljava/util/List;)V', one(enter(stop('p1') % 'Ljava/util/List;')))
+method(SET + 'SettingBusinessContext', f' createModuleInfo({STR}Z)', enter(f'invoke-static {{p1}}, {MO}id({STR}){STR}\nmove-result-object p1\ninvoke-static {{p2}}, {MO}front(Z)Z\nmove-result p2'))
+method(SET + 'SettingEventProcessor', f' parseCamera(Z{STR}Z)', enter(f'invoke-static/range {{p2 .. p2}}, {MO}facing({STR}){STR}\nmove-result-object p2'))
+def lists(b):
+    b, n = re.subn(r'(?m)^(    invoke-direct \{v\d+, (v\d+), (v\d+)\}, Lcom/android/camera/setting/SettingBusinessContext;->removeSpecialModuleFromMore\(Ljava/util/ArrayList;Ljava/util/ArrayList;\)V\n)',
+        rf'\1\n    invoke-static {{\2, \3}}, {MO}lists(Ljava/util/List;Ljava/util/List;)V\n', b); assert n == 1, n; return b
+method(SET + 'SettingBusinessContext', ' filterBottomOrMoreModule()V', lists)
+BAR = 'com/android/camera/ui/commonui/ModeIndicatorView'
+method(BAR, ' k0(Ljava/util/ArrayList;)V', enter('invoke-virtual/range {p0 .. p0}, Landroid/view/View;->getVisibility()I\nmove-result v0\ninvoke-virtual {p0, v0}, Landroid/view/View;->setVisibility(I)V'), S3)
+method(BAR, ' e0(Landroid/view/MotionEvent;Z)Z', enter(f'invoke-static {{}}, {MO}hidden()Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nconst/4 v0, 0x0\nreturn v0\n:x200ucameramod_go'), S3)
+f = os.path.join(S3, BAR + '.smali'); t = open(f, encoding='utf-8').read(); assert 'setVisibility(I)V\n    .locals' not in t
+open(f, 'w', encoding='utf-8', newline='\n').write(t + f'\n.method public setVisibility(I)V\n    .locals 0\n\n    invoke-static {{p1}}, {MO}bar(I)I\n\n    move-result p1\n\n    invoke-super {{p0, p1}}, Landroid/view/View;->setVisibility(I)V\n\n    return-void\n.end method\n')
+
+APKTOOL = os.path.join(HERE, '../re-tools/apktool/apktool.jar')
+jobs = [subprocess.Popen(['java', '-jar', APKTOOL, 'b', os.path.join(W, c), '-o', os.path.join(W, c + '.apk')], stdout=subprocess.DEVNULL) for c in ('c2', 'c3')]
+assert all([j.wait() == 0 for j in jobs]), 'apktool failed'
+z, c2, c3 = zipfile.ZipFile(STOCK), zipfile.ZipFile(os.path.join(W, 'c2.apk')), zipfile.ZipFile(os.path.join(W, 'c3.apk'))
+new = {'classes2.dex': c2.read('classes.dex'), 'classes3.dex': c3.read('classes.dex'), 'classes8.dex': open(os.path.join(W, 'dex/classes.dex'), 'rb').read()}
+assert 'classes8.dex' not in z.namelist() and all(b[:7] == b'dex\n039' or b[:7] == b'dex\n035' for b in new.values()), {k: b[:8] for k, b in new.items()}
+last = max(z.infolist(), key=lambda i: i.header_offset)
+with open(STOCK, 'rb') as f, open(OUT, 'wb') as o:
+    f.seek(last.header_offset); h = f.read(30); n, e = struct.unpack_from('<HH', h, 26)
+    end = last.header_offset + 30 + n + e + last.compress_size + (24 if last.flag_bits & 8 else 0)   # keeps a possible data descriptor
+    f.seek(0); left = end
+    while left: b = f.read(min(left, 1 << 24)); o.write(b); left -= len(b)
+    f.seek(z.start_dir); cd = f.read(sum(46 + len(i.filename.encode()) + len(i.extra) + len(i.comment) for i in z.infolist())); offs = {}
+    for name, b in new.items():
+        nb = name.encode(); pad = -(o.tell() + 30 + len(nb)) % 4; offs[name] = (o.tell(), zlib.crc32(b), len(b))
+        o.write(struct.pack('<4s5H3I2H', b'PK\3\4', 10, 0x800, 0, 0, 0x21, zlib.crc32(b), len(b), len(b), len(nb), pad) + nb + b'\0' * pad + b)
+    start = o.tell(); p = cnt = 0; seen = set()
+    while cd[p:p+4] == b'PK\1\2':
+        a, x, c = struct.unpack_from('<HHH', cd, p + 28); rec = bytearray(cd[p:p+46+a+x+c]); nm = bytes(rec[46:46+a]).decode()
+        if nm in offs:
+            off, crc, ln = offs[nm]; seen.add(nm); struct.pack_into('<H', rec, 8, 0x800); struct.pack_into('<III', rec, 16, crc, ln, ln); struct.pack_into('<I', rec, 42, off)
+        o.write(rec); p += 46 + a + x + c; cnt += 1
+    for nm in offs.keys() - seen:
+        off, crc, ln = offs[nm]; nb = nm.encode(); o.write(struct.pack('<4s6H3I5H2I', b'PK\1\2', 20, 10, 0x800, 0, 0, 0x21, crc, ln, ln, len(nb), 0, 0, 0, 0, 0, off) + nb); cnt += 1
+    size = o.tell() - start; assert cnt == len(z.infolist()) + 1; o.write(struct.pack('<4s4H2IH', b'PK\5\6', 0, 0, cnt, cnt, size, start, 0))
+v = zipfile.ZipFile(OUT); assert all(v.read(k) == b for k, b in new.items()); assert len(v.namelist()) == cnt
+print('wrote', OUT, os.path.getsize(OUT), {k: len(b) for k, b in new.items()})

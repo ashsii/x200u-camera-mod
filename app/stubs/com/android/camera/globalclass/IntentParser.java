@@ -1,0 +1,1 @@
+package com.android.camera.globalclass; public class IntentParser { public static IntentParser getInstance() { return null; } public boolean isCaptureIntent(Object... o) { return false; } public boolean isVideoIntent(Object... o) { return false; } }

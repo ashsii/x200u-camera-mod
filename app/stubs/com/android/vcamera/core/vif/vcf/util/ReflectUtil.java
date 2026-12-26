@@ -1,0 +1,1 @@
+package com.android.vcamera.core.vif.vcf.util; public class ReflectUtil { public static Object getField(String c,Object o,String f){return null;} public static java.lang.reflect.Method getPublicMethod(Class c,String n,Class... a){return null;} }

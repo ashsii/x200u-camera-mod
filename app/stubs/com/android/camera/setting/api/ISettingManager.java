@@ -1,0 +1,1 @@
+package com.android.camera.setting.api; public interface ISettingManager { CameraId getCurrentCameraId(); CameraModuleId getCurrentModuleId(); <T> T getSettingValueFromKey(String k, Class... c); void changeSetting(String k, String v); }

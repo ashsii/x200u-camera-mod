@@ -1,0 +1,1 @@
+package android.hardware.camera2; public class CaptureResult { public static class Key<T> {} public <T> T get(Key<T> k){return null;} public static final Key<Integer> SENSOR_DYNAMIC_WHITE_LEVEL=null, CONTROL_POST_RAW_SENSITIVITY_BOOST=null; public static final Key<float[]> SENSOR_DYNAMIC_BLACK_LEVEL=null; }

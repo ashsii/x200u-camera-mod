@@ -1,0 +1,1 @@
+package com.android.vcamera.backend.util; import android.hardware.camera2.*; public class CameraNativeMetaUtil { public static CameraCharacteristics createCameraCharacteristics(CameraCharacteristics c){return null;} }

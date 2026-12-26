@@ -1,0 +1,8 @@
+# source me from the folder above x200u-camera-mod. vclip <label>: record ~2.5 s, pull it, print codec bit depth and the live camera state
+A=./rawr-app/.rawr-tools/platform-tools/adb.exe; B=x200u-camera-mod/bitdepth; export MSYS_NO_PATHCONV=1
+ls_cam() { $A shell 'ls /sdcard/DCIM/Camera' | tr -d '\r' | sort; }
+state() { $A shell 'dumpsys media.camera' | awk '/Dims:/{sub(/,/,"",$6);sub(/,/,"",$4);d=d" "$2"x"$4":"$6} END{print "streams"d}'; bash x200u-camera-mod/scripts/watch.sh show | grep RES | sed -E 's/.*RES:([a-zA-Z0-9_.]*\.)?//; s/ +/ /g' | awk -F: '{v[$1]=$2} END{for(k in v) printf "%s%s; ",k,v[k]; print ""}'; }
+vclip() { local n; ls_cam > $B/a.txt; $A shell 'input tap 540 2007; sleep 2.2'; echo "== $1"; state; $A shell 'input tap 540 2007; sleep 2'; ls_cam > $B/b.txt
+ for n in $(comm -13 $B/a.txt $B/b.txt); do echo "$1 $n" >> $B/mine.txt; $A pull "/sdcard/DCIM/Camera/$n" $B/ >/dev/null 2>&1; echo "$n"; ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,width,height,pix_fmt,color_range,color_space,color_transfer,color_primaries,avg_frame_rate,bit_rate -of default=nw=1 $B/$n | tr '\n' ' '; echo; done; }
+crashes() { $A shell "su -c 'ls -l --full-time /data/tombstones 2>/dev/null | grep -v pb | tail -n +2 | sort -k6,7 | tail -2 | cut -c30-90; logcat -b crash -d | grep -cE \"Fatal signal|FATAL EXCEPTION\"; pidof vendor.qti.camera.provider-service_64 com.android.camera'" | tr '\n' ' '; echo; }
+gaps() { ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 "$1" | sort -n | awk -F, 'NR==1{f=$1} NR>1{d=$1-p; if(d>m)m=d; n++} {p=$1} END{printf "frames %d fps %.2f maxgap %.1fms\n",n+1,n/(p-f),m*1000}'; }

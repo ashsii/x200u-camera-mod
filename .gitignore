@@ -1,0 +1,41 @@
+# Only our own sources and documents belong in this repository. Everything is ignored unless it is listed here.
+# Never add: vivo's app and driver files (original or patched), test photos and videos, app settings, screenshots of the phone.
+/*
+!/.gitignore
+!/.gitattributes
+!/AGENTS.md
+!/WORKLOG.md
+!/deploy.sh
+!/mount.sh
+!/mount-v1.sh
+!/patch.py
+!/targets.txt
+!/app/
+/app/work/
+!/driver/
+/driver/work/
+/driver/stage/
+!/probe/
+/probe/work/
+!/scripts/
+!/selector/
+!/dcg14/
+/dcg14/*
+!/dcg14/*.py
+!/dcg14/*.sh
+__pycache__/
+*.pyc
+*.so
+*.bin
+*.apk
+*.dex
+*.jar
+*.dng
+*.jpg
+*.png
+*.mp4
+*.xml
+*.syms
+# from the author of the DCG guide, no licence found (hal_patcher.py is changed by us)
+/driver/hal_patcher.py
+/driver/chromatix_patcher.py

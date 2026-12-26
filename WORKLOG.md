@@ -1,0 +1,832 @@
+# x200u-camera-mod: work log
+
+A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
+
+**Last updated:** 2026-12-26 18:15 AEDT
+**State:** mounted and tested (23 files), under its new name x200u-camera-mod. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden, rear cameras only. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. No test files or driver logging are left on the phone. Not tested: hand-held High Resolution photos.
+
+## Contents
+
+1. [Goals](#goals)
+2. [Turning it on and off](#turning-it-on-and-off)
+3. [What works](#what-works)
+4. [Limits](#limits)
+5. [Open work](#open-work)
+6. [How it works](#how-it-works)
+7. [Rules for working on the phone](#rules-for-working-on-the-phone)
+8. [Building and testing](#building-and-testing)
+9. [Test results](#test-results)
+10. [History](#history)
+
+## Goals
+
+What the user asked for, in order:
+
+1. Patch the stock camera app with a temporary mount. A reboot restoring stock is fine.
+2. Open gate (full 4:3) video in the stock app.
+3. Name the mod **x200u-camera-mod** and keep all its files in this folder.
+4. All of Pro mode, photo and video, uses 14-bit DCG in 4:3, up to 60 fps at raw sensor resolution and for every RAW photo format. SuperRAW is disabled.
+5. Keep this file detailed and up to date.
+6. In LOG: a separate setting to turn off each noise reduction step, one for sharpening, one for distortion correction and one for vignette correction.
+7. In Pro video: separate switches for optical and digital stabilisation. Digital needs optical, so turning optical off also turns digital off. Both on is the same as stock with Video stabilization on.
+8. High Resolution in Pro photo with RAW saves a real 50 MP DNG on each lens, from one single shot. (Asked on 2026-12-26 17:30: "Remove the shot merge feature and revert it to single shots." Before that the user had asked for as many bits as possible, which only worked by merging two shots. A 12.5 MP DNG in High Resolution was rejected too: for normal resolution they turn High Resolution off.)
+9. In Pro photo the flash can be used with RAW.
+10. All modes except Pro are off, and the mode bar is hidden (asked on 2026-12-26, 16:45).
+11. The mod, its folder and all internal names are x200u-camera-mod (asked on 2026-12-26, 17:36).
+
+DCG (dual conversion gain) means the sensor reads each pixel at two gains and merges them. The result has 14 bits instead of 10, which adds four stops of highlight range.
+
+## Turning it on and off
+
+Phone: vivo X200 Ultra (PD2454), Android 17, build `PD2454C_A_17.2.13.3.W10`, camera app 13.0.55.17. The mod only accepts these exact versions: `mount.sh` checks every stock file's SHA-256 and refuses if one differs.
+
+After a reboot the phone is stock. Load root (KernelSU) first, then run:
+
+```sh
+su -c "sh /data/adb/x200u-camera-mod/mount.sh on"      # turn on
+su -c "sh /data/adb/x200u-camera-mod/mount.sh off"     # back to stock
+su -c "sh /data/adb/x200u-camera-mod/mount.sh status"  # show each file
+```
+
+`on` and `off` restart the camera services, which takes about 12 seconds. Add `app` or `driver` to switch only that part.
+
+## What works
+
+| Mode | Sensor readout | File |
+|---|---|---|
+| Pro photo, RAW | 14-bit 4:3 | 14-bit DNG, 4096x3072 (85 mm 4080x3072), plus JPG |
+| Pro photo, JPG only | 14-bit 4:3 | 4096x3072 JPG |
+| Pro photo, High Resolution, RAW | one 50 MP 10-bit shot at every ISO (stock: up to ISO 500, 12.5 MP above) | 50 MP 10-bit DNG and 50 MP JPG, 8192x6144 (85 mm 8160x6144) |
+| Pro photo, High Resolution, JPG only | as stock: 50 MP up to ISO 500, 12.5 MP above | 50 MP JPG, enlarged above ISO 500 |
+| Pro video, LOG off, 24 to 60 fps | 14-bit 4:3 | 4080x3072 (4K) or 1920x1440 (1080p), HEVC 8-bit |
+| Pro video, LOG on, 24 to 60 fps | 14-bit 4:3 | same sizes, HEVC 10-bit |
+| Video, Frame set to Wide | 10-bit, as stock | 4080x3072 or 1920x1440, 4:3 but cropped (see Limits) |
+
+**For open gate, use Pro video.** It covers 99 to 101 % of the width and height of a 4:3 photo on all three lenses, with LOG on or off (LOG on 85 mm was not measured). Stock Pro video covers 75 % of the height.
+
+**Only Pro.** Since 2026-12-26 17:00 Pro photo and Pro video are the only modes, see [Only Pro mode](#only-pro-mode). The row "Video, Frame set to Wide" above can no longer be opened. When another app asks the camera for a photo or video, vivo's normal modes still appear, because Pro cannot hand a picture back.
+
+SuperRAW is gone from the Pro RAW menu.
+
+## Limits
+
+- **No front camera.** Pro mode has none, so there are no selfies with the mod on. A request for the front camera opens the rear one.
+- **8K, 120 and 240 fps** have no 14-bit sensor mode. They stay as stock.
+- **High Resolution** DNGs have 10 bits, because one 50 MP shot has no more in these sensors. One shot with 14 bits is what High Resolution off gives, at 12.5 MP. For the ways to more bits that were tried see [50 MP with more than 10 bits](#50-mp-with-more-than-10-bits).
+- **Default resolution DNGs open about 4 stops darker** than their JPG in an editor, because the 14 bits hold four more stops of highlights. High Resolution DNGs have 10 bits and open as on stock.
+- **LOG at 4K60** can drop frames. Without stabilisation it dropped 15 in 30 s on 35 mm. With stabilisation on, at 22:10, it dropped 0 with all processing on and 1 with all off. The reason for the difference is not known. Stock LOG drops none, but its frame is a third smaller. With higher minimum CPU and GPU clocks the mod dropped 5, so processing time is a limit. LOG at 1080p60 and 4K30, and 4K60 with LOG off, drop none.
+- **Video "Wide" is not full open gate** (Video mode is switched off now). The file is 4:3, but it covers only about 60 % of the width and height of a photo, because the sensor reads 2632 of 3072 rows and stabilisation crops further. Stock 16:9 Video covers 70 % by 53 %. An attempt to use the full-height modes crashed the camera and was removed (see [Open gate](#open-gate-2026-12-25)).
+- **85 mm at 60 fps** records at 58.5 fps in 4:3. The sensor cannot read 3072 rows faster. A faster row timing was tried and did not help.
+- **85 mm RAW** only uses even code values, so it is effectively 13-bit. The DCG guide found the same with its own capture app, so it is how the Samsung HP9 sensor delivers this mode.
+- **Teleconverter mode** stays 10-bit. Not tested.
+- **High ISO:** the sensor's gain tops out at ISO 800 in the 14-bit modes. Above that the extra brightness is applied in processing, as vivo does for LOG. DNG files shot above ISO 800 therefore look darker than stock DNGs until exposure is raised in the editor.
+- **Near darkness:** previews and JPGs get a slight green tint in the shadows and pink in the highlights. The DNG black level is correct to about 1 code in 16,383.
+- **EV readout:** with manual ISO above 800 the on-screen EV reads too high (+1.8 where stock shows -2.2 at ISO 12800). At ISO 160 it is the same as stock.
+- **LOG switches:** they act only in Pro video LOG. Distortion correction only exists with Digital stabilization on. "Noise reduction across frames" off alone gives a smoother picture, because the filter within frames gets stronger, so turn both off for real grain. The stock switch "Video noise reduction" stays greyed out in LOG and has no part in this.
+- **LOG switches, not covered:** colour fringe correction and colour noise clean-up still run in LOG and have no switch.
+
+- **Stabilisation switches:** "Optical stabilization" acts in Pro video only. "Digital stabilization" is vivo's own "Video stabilization" with a new name. On stock there is one switch for both, so optical is off whenever it is off. See [Stabilisation](#stabilisation-in-pro-video-2026-12-26).
+
+## Open work
+
+- [ ] LOG at 4K60: avoid the dropped frames. Find out why the clips with stabilisation at 22:10 hardly dropped any. Not started.
+- [ ] On hold, Video mode is switched off: full-height open gate in Video "Wide". The next step would be to find which driver pipeline fails when video HDR is off. A smaller step: turn standard stabilisation off in Wide, which should raise the coverage from about 60 % to at most 86 % (2632 of 3072 rows). Untested idea: in `EisAddition.isBackNormalEisOn`, swap the string `pref_fish_eye_status` for `pref_video_film_format`.
+- [ ] Check the EV readout and the dark tint in vivo's own LOG mode, to see whether stock has them too.
+- [x] LOG switches (goal 6), see [Image processing switches](#image-processing-switches-in-log).
+- [x] "Restore defaults" resets the seven LOG switches and optical stabilisation, and stays in Pro (2026-12-26 17:03).
+- [ ] LOG switches, not tested: stabilisation on 35 and 85 mm with distortion correction off (geometry only measured on 14 mm), picture stability while walking with distortion correction off, single switches on 35 and 85 mm (only all on and all off).
+- [x] Separate switch for optical stabilisation in Pro video (goal 7).
+- [ ] Optical stabilisation, not tested: handheld clips.
+- [x] High Resolution: real 50 MP DNG on all three lenses at every ISO (goal 8, first part).
+- [x] High Resolution: the two-frame merge to 14 bits was built, then removed on 2026-12-26 at the user's request (goal 8).
+- [ ] High Resolution, not tested: hand-held photos, daylight, burst.
+- [x] Dark flash when switching lenses in High Resolution RAW (reported by the user on 2026-12-26). It came from the merge, which is gone.
+- [x] Only Pro mode, mode bar hidden (goal 10).
+- [ ] High Resolution on 85 mm, possible later, not asked for: one 200 MP shot summed to 50 MP gives 12-bit values, see [below](#50-mp-with-more-than-10-bits).
+- [x] Flash with RAW in Pro photo (goal 9). With manual ISO or shutter the flash stays off, as stock.
+- [ ] High Resolution, not tested: bracketing, interval shooting, teleconverter.
+- [ ] Camera driver crash with Rawr open, 2026-12-26 04:03:11 (`tombstone_28`): null pointer in `com.qti.chi.override.so`, reached from `ChiFeature2RealTimeMCX::SubmitRequestHandler`. Both files are patched by the mod. Rawr had been open for about 35 s in 4096x3072 RAW. Rawr was opened again for 42 s at 04:10 and then left the same way, without a crash. Not known whether it also happens on stock.
+- [ ] Test with the telephoto extender, with other camera apps, and with a SuperRAW setting saved before the mod was installed. The RAWR app took photos at 19:40 with the mod mounted, nothing more was checked.
+
+## How it works
+
+### Files that are replaced
+
+23 files are covered by bind mounts. Nothing is written to the system or vendor partitions. The list with checksums is [targets.txt](targets.txt).
+
+| File | Change | Made by |
+|---|---|---|
+| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, only Pro mode | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java) |
+| `libcamxofehwl.so`, `libcamxhwlipedriver.so`, `libeis_process.so` | Steps that can be switched off in LOG | [iq_patcher.py](driver/iq_patcher.py) |
+| `com.qti.sensormodule.*.bin` (5) | 14-bit modes made full 4:3, plus the added copies with normal gain limits | [sensor_43.py](driver/sensor_43.py), then [plain_modes.py](driver/plain_modes.py) |
+| `PD2454.json` | Pro photo and Pro video choose the added modes. High Resolution keeps the stock mode on all lenses | [patch_selector.py](selector/patch_selector.py) |
+| `libvivo.vas.adapter.vcf.so` | High Resolution with RAW takes one 50 MP frame at every ISO | [vas_patcher.py](driver/vas_patcher.py) |
+| `com.qti.sensor.*.so` (3) | Correct gain for the added modes | [gain_patcher.py](driver/gain_patcher.py) |
+| `com.qti.feature2.gs.sm8750.so` | Pro video uses the image tuning of the matching stock mode | [tune_patcher.py](driver/tune_patcher.py) |
+| `com.qti.feature2.generic/rtmcx.sm8750.so` | Internal RAW stream is 16-bit when LOG is off | [raw16_patcher.py](driver/raw16_patcher.py) |
+| `libvcf_platform.so` | Tells the photo engine that Pro RAW is 14-bit | [rawbits_patcher.py](driver/rawbits_patcher.py) |
+| `libvcf_configure.so` | 4080-wide video uses the 3840 pipeline, so photos while recording work | [qsol_patcher.py](driver/qsol_patcher.py) |
+| `tuning_s5khp9sp_pdlib/vivohaf.so` | 85 mm autofocus tables extended to the added modes | [pdaf_patcher.py](driver/pdaf_patcher.py) |
+| `com.qti.chi.override.so`, `com.qti.chiusecaseselector.so` | 14-bit RAW output port, from the RAWR DCG guide | [dcg14/](dcg14/) |
+
+### Sensor modes
+
+| Lens | Sensor | vivo's 14-bit modes (30 / 60 fps) | Added copies (30 / 60 fps) |
+|---|---|---|---|
+| 14 mm | `imx06c_wide` | 10 / 5 | 31 / 32 |
+| 35 mm | `imx06c` | 12 / 5 | 25 / 26 |
+| 85 mm | `s5khp9sp` | 23 / 12 | 39 / 40 |
+
+vivo tags its 14-bit modes as DCG. That tag makes the driver expect two exposures per frame, which stalls every session except LOG. The copies are the same readout without that tag. LOG keeps the original modes.
+
+To see which mode is running: `dmesg | grep handle_res_info`. The added copies show `UPDATE 2PD`, LOG shows `DCG 2PD`, stock shows `NORMAL`.
+
+### Brightness and ISO
+
+The four extra bits sit on top of the 10-bit range, so the same light at the same gain fills 1/16 of the 14-bit range. In LOG, vivo's driver compensates for this. It does not do that for the added copies, so two things had to be changed.
+
+**Gain limits** (`plain_modes.py`). Each 14-bit mode in vivo's sensor data has two exposure records:
+
+| Lens | High-gain record | Low-gain record | Value the sensor register takes |
+|---|---|---|---|
+| 14, 35 mm | 22.88 to 256 | 1.43 to 16 | high gain, 16 times the normal gain |
+| 85 mm | 8 to 128 | 1 to 16 | low gain, equal to the normal gain |
+
+Gain 1 is ISO 50. The copies had inherited both records, and the driver used the first one, so manual ISO below about 1144 (85 mm: 400) was ignored. The copies now have a single record with the normal minimum: 1.43 to 256, or 1 to 128 on 85 mm.
+
+**Sensor gain** (`gain_patcher.py`). It changes `vCalculateExposure` in the three sensor libraries, for the added modes only:
+
+- 14 and 35 mm: the requested gain is multiplied by 16 before it is split into sensor gain and processing gain. The reported sensor gain is divided by 16 again, because the driver publishes it and also feeds it back in as the next request.
+- 85 mm: the sensor gain is capped at 16. The rest becomes processing gain.
+
+### Image tuning in Pro video
+
+vivo's tuning files (`com.qti.tuned.*.bin`) hold separate tuning for each sensor mode number. They have no entry for the added modes, so Pro video with LOG off fell back to a default look: more contrast, and 30 to 60 % brighter than stock at the same exposure. `tune_patcher.py` changes the number used for the lookup, only in Pro video (scene 77):
+
+| Lens | 24 to 30 fps | 50 and 60 fps |
+|---|---|---|
+| 14 mm | 31 to 6 | 32 to 8 |
+| 35 mm | 25 to 8 | 26 to 10 |
+| 85 mm | 39 to 9 | 40 to 16 |
+
+These are the modes stock uses in Pro video. The function `ChxUtils::FillTuningModeData` exists in about 35 driver libraries, but the running driver uses the copy in `com.qti.feature2.gs.sm8750.so`. `scripts/whichlib.py` shows this by reading the driver's function pointers. Photos (scene 48) are not changed, because they already look like stock.
+
+### Image processing switches in LOG
+
+[iq_patcher.py](driver/iq_patcher.py) patches three driver files. They read the property `debug.x200u-camera-mod.iq`. It has one digit per step, and `1` turns the step off. If the property is not set, everything is as on stock. The app writes the property (see below).
+
+| Digit | Step | Driver module | File |
+|---|---|---|---|
+| 1 | RAW noise filter, before the LOG curve | OFE module 5, `ABFBincorr` | `libcamxofehwl.so` |
+| 2 | Noise reduction within a frame | IPE `ANR142P` | `libcamxhwlipedriver.so` |
+| 3 | Noise reduction across frames | IPE `TF241P` | same |
+| 4 | Extra noise reduction pass | IPE `HNR111P` | same |
+| 5 | Sharpening | IPE `ASF352P` | same |
+| 6 | Vignette correction | OFE module 7, `LSC` | `libcamxofehwl.so` |
+| 7 | Distortion correction | vivo's video stabiliser, a flag per lens | `libeis_process.so` |
+
+- Digits 1 to 6 only act in the pipeline `VivoOfflineReprocessVideoLog20`. It is the only LOG pipeline in the driver, so photos and LOG off are not affected.
+- **Digit 7 acts in every stabilised video**, because the stabiliser does not know which pipeline it runs in. The app therefore sets it only while Pro video LOG runs, and clears it when the mode changes or the app goes to the background.
+- Distortion correction only exists when Video stabilization is on. With it off, LOG video is never corrected (within about 4 px of a RAW photo). The app's own "Ultra wide-angle correction" has no effect on LOG recordings (about 1 px).
+- Digits 1 to 6 use the "disabled" path the driver already has.
+- The app may write `debug.*` properties and the driver may read them, so SELinux needs no change (checked against the loaded policy).
+- Digits 2 to 5: once off, the step stays off until the camera is opened again. Digits 1 and 6 switch both ways while the camera runs. Digit 7 is read when the stabiliser starts.
+- `camera.qcom.sm8750.so` contains the same functions, but they never run on this phone. Patching them had no effect.
+
+**App side:** [Iq.java](app/src/x200ucameramod/Iq.java), called from small hooks that [build.py](app/build.py) adds to `classes2.dex` and `classes3.dex`. It adds seven switches to the Pro settings page, saves them in its own file (`shared_prefs/x200u_camera_mod_iq.xml`) and writes the property when a camera session starts. The settings page is drawn over the running camera, so when it closes after a change, `Iq.closed()` sends the app's own event for a new session (`EVENT_SETTING_NOTIFY_CHANGE_CAMERA_SESSION`, the one used for a new resolution). Without that, a step could be switched off but not on again. "Restore defaults" in the camera settings also resets the seven switches.
+
+### Optical and digital stabilisation in Pro video
+
+Stock has one setting, `pref_video_advanced_eis`. The app reads it for the digital part (`EisAddition`) and again for the optical part (`OisAddition.videoAdvancedNeedOis`). The mod changes only the second one: its three reads now call `Iq.optical()`.
+
+- The stock switch keeps its setting and is only renamed to "Digital stabilization". The new row "Optical stabilization" above it is saved as `optical` in `shared_prefs/x200u_camera_mod_iq.xml`. If it was never set, it is on.
+- Optical off also writes `0` to the digital setting. Digital on also turns optical on. If digital is on, optical counts as on whatever is saved.
+- A change applies when the settings page closes, with LOG on or off (`Iq.closed()` starts a new camera session).
+
+### How the selection rules are read
+
+`libVivoModeSelector.so` reads `PD2454.json`. It checks every rule in a list, and the **last** one that matches wins. A rule without a result and without a matching child changes nothing. `Ratio` is width x 1000 / height, so 4080x3072 is 1328 and 1920x1440 is 1333. The driver first asks with the size of the video and then again with the size of the mode it got.
+
+### Only Pro mode
+
+[Modes.java](app/src/x200ucameramod/Modes.java), hooked in by [build.py](app/build.py):
+
+| Place in the app | What happens |
+|---|---|
+| `SettingBusinessContext.filterBottomOrMoreModule` | only Pro stays in the mode bar's list, the list for "More" is empty |
+| `SettingManager.changeSetting`, `batchChange`, `changeSettingOnCameraActivityPause` | a change to another mode or to the front camera is ignored |
+| `SettingBusinessContext.createModuleInfo` | every mode the app starts in goes through here. Video modes become Pro video, all others Pro photo |
+| `SettingEventProcessor.parseCamera` | always the rear camera |
+| `ModeIndicatorView` | the bar is invisible (its space stays empty) and swipes on the picture do nothing |
+
+If the camera was opened by another app for a photo or video (`isCaptureIntent`, `isVideoIntent`), none of this acts.
+
+### High Resolution photos
+
+**Stock.** The app sends `vivo.control/ai_highresolution` and `vivo.control/advance_fullsize`, both 1. The preview runs in a 12.5 MP 10-bit mode (1 on 14 and 35 mm, 2 on 85 mm). For the photo, `libvivo.vas.adapter.vcf.so` (`fillCaptureControlInfo`) looks at the ISO:
+
+| ISO | Frames | DNG | JPG |
+|---|---|---|---|
+| up to 500 | one 50 MP frame (mode 11 on 14 mm, 13 on 35 mm, 18 on 85 mm), switched without stopping the stream | 50 MP 10-bit | 50 MP |
+| above 500, and at ISO 200 with 0.5 s | 12.5 MP | 12.5 MP 10-bit | 50 MP, enlarged |
+
+It reports the choice as `vivo.parameter.highResolutionDngType` (1 or 0). The app requests a RAW buffer of each size and drops the unused one by that value (`CameraTarget.abortBufferForDngType`). SuperRAW with High Resolution saves 12.5 MP on all lenses.
+
+**With the mod.**
+
+1. The app sets the property `debug.x200u-camera-mod.raw50` to 1 when a Pro photo session with RAW starts (`Iq.raw50`, called from `q3/d.o()`). Other modes set it to 0.
+2. `libvivo.vas.adapter.vcf.so` reads it where stock compares the ISO with 500: with 1 it takes the 50 MP frame at every ISO ([vas_patcher.py](driver/vas_patcher.py)). JPG only stays as stock.
+3. `PD2454.json`: with `advance_fullsize` = 1 every lens keeps stock's preview mode, because only from there can the sensor switch to 50 MP. From the 14-bit mode vivo's autofocus gets a frame size of zero and the camera service crashes (`RoiBoundaryCheck`).
+
+**Is it real 50 MP?** On 85 mm neighbouring pixels share almost no noise (0.04). On 14 and 35 mm they share about 0.6, because these sensors have 2x2 pixels of one colour and rearrange them into a normal colour pattern themselves. Stock's 50 MP DNGs are made the same way.
+
+### 50 MP with more than 10 bits
+
+**Record only. The merge of two frames described here was part of the mod on 2026-12-26 from 09:46 to 17:39 and was then removed at the user's request.** Its sources stay in [driver/hdr50/](driver/hdr50/), nothing of it is in the app, in `targets.txt` or on the phone. Bit depth and property names in this section are those of that version.
+
+Goal: 14 bits at 50 MP on 14 and 35 mm, as many as possible on 85 mm.
+
+**In short.** One 50 MP frame has 10 bits on all three sensors (for 12 bits from the 200 MP readout of the 85 mm sensor see below). On 85 mm too: all its 8160x6144 modes (1, 14, 18, 20, 30) send RAW10 (read again on 2026-12-26 from vivo's sensor file). So 85 mm also used the two frames. The user's own High Resolution DNGs from before the mod (January to 2026-12-15) confirm it: all 332 from 85 mm (8160x6144) and all 818 from 14 and 35 mm (8192x6144) have white level 1023, which is 10 bits ([scripts/heads.py](scripts/heads.py)). They go up to ISO 1092 and 2442, so older firmware took 50 MP frames above ISO 500 too, or the limit is not ISO alone. The sensor merges its two gains only in the readout that combines 2x2 pixels, which is 12.5 MP. About 90 register variants on the 14 mm sensor (`imx06c_wide`) did not change that. What does work is taking two 50 MP frames right after each other at two gains and merging them in software.
+
+**One shot with 12 bits on 85 mm: the 200 MP readout.** Overlooked here until 2026-12-26 17:45, the user pointed it out. The 85 mm sensor's mode 0 sends 16320x12288 in RAW10 (7.5 fps, colour blocks of 4x4 pixels). Four pixels of one colour summed give 8160x6144 with black 256 and white 4092, so 12-bit values from one shot. It was described to the user on 2026-12-24 for the Rawr app and was never part of this mod. Works with the test program when only RAW is requested (`yw=0`, with a preview stream every frame fails). Measured against mode 18 with the same light, ISO and time, normal sensor in the phone, table scene ([scripts/sum200.py](scripts/sum200.py), [scripts/sum200b.py](scripts/sum200b.py)); noise per 50 MP pixel in 10-bit steps:
+
+| | 200 MP summed | 50 MP, mode 18 | Advantage of 200 MP |
+|---|---|---|---|
+| dark noise, ISO 100, 1 ms | 0.544 | 0.904 | 0.73 stops |
+| dark noise, ISO 400, 1 ms | 1.592 | 1.224 | -0.38 stops |
+| noise at signal 80, ISO 100, 100 ms | 2.911 | 2.000 | -0.54 stops |
+| noise at signal 315, ISO 400, 100 ms | 11.236 | 10.484 | -0.10 stops |
+| light at which it clips (40 ms) | 34.6 x | 34.9 x | none |
+| readout of one frame | 134 ms | 42 ms | |
+
+So the two extra bits are finer steps, not more highlights, and the noise is only lower in the deepest shadows at low ISO. The two merged 50 MP frames give 4 stops more highlights at every ISO and take 2 x 42 ms. Not built into the mod. A first comparison at 125 ms with alternating gain is not valid (frame brightness changed).
+
+**14 and 35 mm have no such way** (checked 2026-12-26 18:00). None of their modes is larger than 8192x6144, so there is nothing to sum down to 50 MP. Overexposed RAW frames (ISO 3200, 33 ms) from every 8192 wide mode, 0, 4, 11 and 20 on 14 mm and 0, 4 and 13 on 35 mm, all stop at 1023, so 10 bits. Their only modes above 10 bits are the 14-bit ones at 4096 wide (5 and 10 on 14 mm, 5 and 12 on 35 mm).
+
+**Two frames at two gains, normal sensor files, 06:06 to 06:08**
+
+The gain alternates between ISO 100 and ISO 1600 from frame to frame, same exposure time, dark scene. Noise is given in ISO 100 steps of the 10-bit data.
+
+| Lens | Mode, size | Time between frames | Noise ISO 100 | Noise ISO 1600 / 16 | Gain in the shadows |
+|---|---|---|---|---|---|
+| 14 mm | 11, 8192x6144 | 33.3 ms | 0.488 | 0.097 | 2.34 stops |
+| 35 mm | 13, 8192x6144 | 33.3 ms | 0.479 | 0.095 | 2.33 stops |
+| 85 mm | 18, 8160x6144 | 41.7 ms | 0.839 | 0.134 | 2.65 stops |
+
+For comparison, the sensor's own 14-bit mode at 12.5 MP (31) has 0.081. Merge rule: where the ISO 1600 frame is not close to white, use it divided by 16, otherwise use the ISO 100 frame. The result needs 14 bits. The price is that the two frames are not taken at the same moment, so fast movement and hand shake can show where the picture changes from one frame to the other.
+
+**Two frames inside vivo's photo path**
+
+How a High Resolution photo runs, from the driver log: `fillCaptureControlInfo` in `libvivo.vas.adapter.vcf.so` plans the frames. The driver switches the next N preview frames to 50 MP and collects them. `ScBufferManager::createRdiMap` (`libvcf_session.so`) hands them to the photo request. `CopyNode` (`AlgoEntrance::processRequest` in `libvcf_features.so`) copies the frame into the app's RAW buffers. Then come RAW to YUV and YUV to JPG.
+
+The patches are C files in [driver/hdr50/](driver/hdr50/), put into the free space of the libraries by [inject.py](driver/hdr50/inject.py) and built by [build.sh](driver/hdr50/build.sh):
+
+| File | Library | What it does |
+|---|---|---|
+| `vas.c` | `libvivo.vas.adapter.vcf.so` | plans two 50 MP frames for RAW in High Resolution |
+| `aec.c` | `hw/camera.qcom.so` | gives the second picture 4 stops less exposure: gain first (down to 1.43), then exposure time. From 160 ms on only the time is reduced |
+| `merge.c` | `libvcf_session.so` | merges both into the first frame's buffer, 14 bits, black 1024, white 16368. One step of the 10-bit frame is one step of the result. From value 640 the darker frame is mixed in, from 896 on only the darker one is used. The ratio is measured in the picture (16 if there are too few bright pixels). [align.h](driver/hdr50/align.h) first finds the movement between the frames. Sets a marker in the top bits of the first 8 pixels |
+| `restore.c` | `libvcf_features.so` | after the copies for the app, turns the marked buffer back into 10 bits, because the JPG is made from it |
+
+The app sets the DNG levels itself: `Pro.dng` already recognises 14-bit data by its values.
+
+**Exposure and frames.** The mode switch reaches the sensor one request late, together with one exposure. So the exposure of request 3 lands in picture 2 (measured with three pictures: mean above black 6.8, 0.7 and 6.9). The first two requests always share one exposure, the driver repeats it on purpose. What does not work: an EV in the frame plan, and changing the exposure in auto exposure (`VAEStatsProcessor`, `PublishPropertyPoolFrameControl`). The change has to be made in `SensorDevice::ExecuteProcessRequest`.
+
+**First result, 14 mm, 09:12:** gain 122.7 and 4.0 at 50 ms, merge 43 ms, turning back 8 ms, DNG 8192x6144 with values up to 7872 (10-bit data ends at 1023), 1367 different values, JPG normal.
+
+**All three lenses, 09:12 to 09:24** (flag set by hand):
+
+| Photo | Lens, mode | Gain, exposure | Mean above black | Ratio used | Merge | DNG |
+|---|---|---|---|---|---|---|
+| m_1 | 14 mm, 11 | 122.7 -> 4.0, 50 ms | 14.7 / 1.33 | 16 (too dark to measure) | 43 ms | values up to 7872 |
+| m35_2 | 35 mm, 13 | 91.7 -> 4.0, 60 ms | 27.6 / 2.04 | 16 (too dark) | 53 ms | not read |
+| m85_1 | 85 mm, 18 | 64 -> 4.0, 100 ms | 16.0 / 0.98 | 16 (too dark) | 50 ms | 8160x6144, up to 1233 |
+| b14_2 | 14 mm, 11 | 64, 1 s -> 62.5 ms | 120.8 / 8.85 | **15.72 measured** (201,791 pixels) | 62 ms | up to 16102 |
+
+b14_2 was overexposed on purpose. The change-over has no gap (every value from 0 to 959 above black occurs, [scripts/seam.py](scripts/seam.py)). 8147 pixels were clipped in the darker frame too and ended at 16102, below the white level 16368, which can tint highlights. Since 09:24 `merge.c` sets them to 16368. The photo labelled m35_1 was really 14 mm (tap missed).
+
+**Switching it on from the app.** `q3/d.o()` (session parameters of Pro photo) sets the flag, `x8/k.s()` clears it in other modes. `s()` runs after `o()`, also in Pro photo, so it compares the mode's id with the one `o()` saw. Two mistakes on the way: the first two versions cleared their own flag, and the version of 09:24 crashed the app at every start (VerifyError: `p0` is reused at the end of `o()`; the id is now read at its start).
+
+#### Dark flash when switching lenses
+
+With RAW and High Resolution on, each lens switch showed the old lens about 4 stops too dark for 65 to 74 ms, then a bit too bright. Cause: `aec.c` makes the third photo request in a row darker. The driver also sends three such requests when the lens changes. Now it also checks how many requests ago the sensor mode changed: 2 in a photo, 86 in the lens switch that was logged. Only up to 3 counts as a photo. A first version of the fix allowed only 1. It removed the flash but also stopped the merge (three 10-bit DNGs), so it was not used.
+
+| Screen recording ([scripts/sw.sh](scripts/sw.sh), `swvid`) | Lens switches | Dark moments |
+|---|---|---|
+| before, RAW, High Resolution | 4 + 4 | 4 + 4, down to 9 to 12 % brightness |
+| before, RAW, default resolution | 3 | 0 |
+| before, JPG, High Resolution | 3 | 0 |
+| fixed, RAW, High Resolution, 16:53 | 4 | 0 |
+| fixed and installed, 17:02 | 4 | 0 |
+
+Photos with the fix: 14, 35 and 85 mm auto (measured ratio 15.81, 15.81, 16.71), 14 mm at 1 s (15.65) and 14 mm with flash (15.96), all merged. With the installed version one more photo per lens, all 14-bit 50 MP DNGs.
+
+**Alignment.** The picture is split into 4 x 3 areas. In each one the sums over columns and rows of both frames are compared at shifts of up to 64 pixels. One movement and one rotation for the whole picture are made from the results. The shift used is always even, so the colour pattern stays the same. [test_align.py](driver/hdr50/test_align.py) runs the same code on the PC with real photos that are moved by a known amount:
+
+| Movement (5 cases on 3 photos) | Found | Bright pixels off by more than 30 %, without / with alignment |
+|---|---|---|
+| none | 0 | 0 % / 0 % |
+| 6, -14 pixels | exact | 9 to 42 % / 0 % |
+| 12, 8 pixels, 2 stops brighter | exact | 0.7 to 5 % / 0 % |
+| -40, 22 pixels, turned 0.1 degrees | within 2 pixels | 15 to 61 % / 4 to 9 % |
+| 8, 0 pixels, turned -0.25 degrees | within 2 pixels | 11 to 56 % / 0 to 8 % |
+
+**Final tests, 09:27 to 09:49**, flag set by the app, lying still on a table:
+
+| Photo | 14 mm | 35 mm | 85 mm |
+|---|---|---|---|
+| auto, dim | merged | merged | merged |
+| overexposed by hand | ratio 15.72 (1 s) | 16.74 (1 s) | 16.24 (4 s, merged 8.4 s after the start) |
+| flash "Turn on" | 16.02 | 16.09, with alignment 16.00 | 16.57 |
+| ISO 100, 1/8 s | not taken | merged | not taken |
+| with alignment, dim | shift 0 | shift 0 | shift 0 |
+
+Merge and turning back take 59 to 75 ms with alignment. Three quick taps gave two photos (not compared with stock). The marker is gone from every DNG that was read, black 1024, white 16368. In the 85 mm flash photo values reach 16368, where the JPG is white. Flag on only in Pro photo with RAW and High Resolution: off for JPG, default resolution, Photo, Video, Pro video, home screen and screen off, on again after coming back. Default resolution DNGs are unchanged (4096x3072 and 4080x3072, three read). A photo in Photo mode and a Pro video clip were saved. No crash record.
+
+Sample files of the merged version: `bitdepth/samples/highres_14bit_*_flash`, one DNG and JPG per lens.
+
+Test helpers: [scripts/sw.sh](scripts/sw.sh) (`swvid` records lens switches and `shvid` a shutter press, both find dark moments, `hshot`, `fmt`, `pmode`), [scripts/hdr.sh](scripts/hdr.sh) (`load`/`unload` test libraries, `qshot` takes a photo and prints what the patches logged, needs `logon` and `pset dbg=1`; `scam` opens the camera over the lock screen), [scripts/dng50.py](scripts/dng50.py) (what is in a DNG), [scripts/syms.py](scripts/syms.py), [scripts/plt.py](scripts/plt.py), [scripts/lsdis.py](scripts/lsdis.py). Test properties `debug.x200u-camera-mod.`: `hdr50` (on), `f` (frames), `nomerge`, `dbg` (log lines).
+
+**Tools**
+
+- [probe/](probe/): test program, run as shell with `app_process`. It opens a camera, forces a sensor mode, saves the middle of a RAW frame and prints which values occur. `iso=100/1600` alternates the gain per frame. `probe/build.sh` builds it, [scripts/probe.sh](scripts/probe.sh) runs it. It sets vivo's key 40 to 1 while it runs and puts it back.
+- [scripts/hdr50.py](scripts/hdr50.py): noise of two such frames, gives the table above.
+- [driver/exp_regs.py](driver/exp_regs.py): puts variants of a mode into other mode slots of the sensor file, so many can be tested with one driver restart. [scripts/exp.sh](scripts/exp.sh) loads them (`batch`, `load`), measures what the sensor sends (`csid`, read with [scripts/ev.py](scripts/ev.py)) and puts the normal files back (`expoff`).
+- [driver/exp_gain.py](driver/exp_gain.py): the 16x gain correction for other mode numbers.
+- Kernel measuring: `mount -t debugfs none /data/local/tmp/camprobe/dbg`, then write 755 to `camera/ife/ife_csid_debug` (0 = off). A reboot clears both.
+
+**Pitfalls**
+
+- Register values are shared between all modes in the file. Overwriting one changes others. A register has to point to another stored value.
+- Slots that work for tests on 14 mm: 1, 2, 3, 4, 6, 8, 15, 17, 21, 30. The others give no frame whatever is in them.
+- Copying a whole mode header makes the driver crash at start, again and again (`EnumerateSensorModes`). Only the numbers may be copied. `exp.sh` puts the normal files back when that happens.
+- The first frame request after a driver restart often fails. Always run a control first.
+- Changing the row length (`llp`) breaks the unchanged control mode too.
+- Modes 31 and 32 (added by the mod) share their register list with 10 and 5.
+- A forced 14-bit DCG mode needs the keys `EnableSHDR=1`, `EnableHDRDCGMode=2` and `EnableDCGHDR=1`, else the driver crashes. Modes 31 and 32 do not need them.
+- The driver crashed many times during these tests and restarted by itself. The phone keeps 32 crash records, so the older ones were overwritten.
+
+**Register results on 14 mm**
+
+| Test | Result |
+|---|---|
+| Output set to RAW14 (0112, 0113, stream type 45) | works at 50 MP, no errors, but only 10-bit data times 16 |
+| 3180=1 (dual gain readout) alone | rows arrive on virtual channels 0 and 1, but never as a complete frame (error 0x20000, frame without end). Also with a receiver set up for channel 1 |
+| 3180=1 with vivo's merge registers (3182, 3206, 320b, 320d, 32d8 to 32db) and 3148, 31e4, 31e5 | one RAW14 picture of 8192x6144 at the normal frame rate, no errors. But still 10-bit data times 16, plus an offset of 960 |
+| 31e4 and 31e5 set to 0x41 at full resolution | turns the second reading off again, which is why the row above has no more bits |
+| Dual gain with the merge really on | the number of rows halves: 6144 requested gives 3064, 3056 gives 1540, 12288 wraps round (13-bit counter) and gives 2060. So the merge needs two rows for each one it puts out |
+| Same in vivo's cropped full-resolution mode 21 (4096 wide) | same, so the width is not the limit |
+| 3005 = 2 or 3 | empty picture at full resolution |
+| 3006 | no effect |
+| 3144 = 1 | halves the signal |
+
+What the registers do, found by switching them off in vivo's 12.5 MP 14-bit mode 10: 32d8/32d9 is the offset (0x0f00 = 960), 3182 is the ratio between the gains. The output there is high gain reading x (16 / ratio) + offset. 3205 and 3206 set to 1 let the sensor rearrange the colours at 50 MP (modes 11 and 13), 0 gives the raw 2x2 colour blocks (mode 4).
+
+### Flash with RAW
+
+Stock forces the flash off while RAW is on, and sets the format to JPG when the flash is switched on. [build.py](app/build.py) removes both rules (`FlashRuleState`, `ProRawRuleState`, `RawRuleSate`) and lets RAW follow the JPG rule on the telephoto lens (`FlashAddition.isNotNeedSpecialFlashDeal`). On 85 mm the flash goes off when switching to that lens, as with JPG, and can be switched on again there.
+
+**Why not 14-bit at 50 MP (checked 2026-12-26).** All modes with 8192 columns are 10-bit in vivo's sensor data: 0, 4 and 13 on 35 mm, 0, 4, 11 and 20 on 14 mm. The only 14-bit modes are 5 and 12 (35 mm) and 5 and 10 (14 mm), and they are 4096 wide. Rawr does not get around this:
+
+| Rawr lens | Sensor mode it forces | Files on the phone, 2026-12-21 |
+|---|---|---|
+| H14 (14 mm) | 0, 10-bit | 8192x6144, black 64, white 1023 (2 files read) |
+| Q35 (35 mm) | 4, 10-bit | 8192x6144, black 64, white 1023 (2 files read) |
+| Q85 (85 mm) | 1 | 8160x6144, black 256, white 4092, so 12-bit (2 files read) |
+
+The user says that the installed Rawr has no 14-bit support at all. The guide in `vivo-x200u-rawr-dcg14` describes one, at 4096x3072 only. One Q35 file has codes up to 1698, above its own white level. The reason was not looked into. A new sensor mode would need Sony's register documentation, which is not available here.
+
+## Rules for working on the phone
+
+- **Never write to system or vendor partitions or flash anything.** The bootloader is locked and the phone could stop booting. Use bind mounts only.
+- Do not use `mount -o remount,bind,ro`. On this phone it targeted all of `/data`.
+- **Read `dumpsys media.camera` to the end.** Cutting its output short (`head`, `grep -q`, `grep -m1`) kills the camera service.
+- **Only tap when the camera app is in front.** Use `tap` and `snap` from [lab.sh](scripts/lab.sh), which check before every tap. `depth_lib.sh`, `pshot.sh` and `test_lib.sh` tap without checking.
+- Files in `/data/local/tmp` dated 01:52 belong to the KernelSU loader. Leave them.
+- Add every photo or video a test makes to `bitdepth/mine.txt`. Delete only files listed there. The camera folder holds over 17,000 of the user's own files.
+- After an OTA or camera update, every offset has to be found again. The guide PDF in `rawr-dcg14-notes/` is for build 17.2.14.3 and its patches do not fit this one.
+
+Driver logging, for debugging only:
+
+```sh
+setprop persist.sys.log.ctrl yes; setprop persist.sys.camera.log yes; stop hal_cameralog_default; start hal_cameralog_default
+# logs appear in /data/bbklog/camera_log
+# to undo: persist.sys.log.ctrl=no, and clear persist.sys.camera.log and persist.vendor.camera.log
+```
+
+## Building and testing
+
+Run from this folder in Git Bash. `adb` and Python are in the neighbouring project, `../rawr-app/.rawr-tools`, so that folder has to stay there. Python always goes through `../rawr-app/.rawr-tools/uv/uv.exe`.
+
+**Git.** Remote `origin` is https://github.com/ashsii/x200u-camera-mod, which is public. [.gitignore](.gitignore) ignores everything except our own sources and documents. vivo's app and driver files (also patched ones), photos, videos, app settings and the guide in `rawr-dcg14-notes/` with its two scripts (`driver/hal_patcher.py`, `driver/chromatix_patcher.py`) never go there, so the repository alone cannot build the mod: the stock files have to be pulled from the phone.
+
+```sh
+U="../rawr-app/.rawr-tools/uv/uv.exe run --no-project --with unicorn --with capstone --with pyelftools python -X utf8"
+$U driver/gain_patcher.py driver/work/sens driver/stage/camera   # build one patch into driver/stage
+$U driver/test_gain.py                                           # emulate it against the stock library
+../rawr-app/.rawr-tools/uv/uv.exe run --no-project --with keystone-engine python driver/iq_patcher.py driver/work/iq driver/work/iq/out   # then copy the three files to driver/stage
+$U selector/patch_selector.py dcg14/stock/etc/PD2454.json driver/stage/etc/PD2454.json
+../rawr-app/.rawr-tools/uv/uv.exe run --no-project --with keystone-engine python driver/vas_patcher.py driver/work/vas/libvivo.vas.adapter.vcf.so driver/stage/libvivo.vas.adapter.vcf.so 0x12ee00
+$U driver/tune_patcher.py driver/work/tunelibs driver/stage; $U driver/test_tune.py driver/work/tunelibs driver/stage
+bash app/build.sh                                                # rebuild the app, about 2 minutes
+bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also copies the app
+```
+
+`deploy.sh` does not mount. Run `mount.sh on` afterwards. To remove a file from `targets.txt`, run `mount.sh off driver` first, while the old list is still on the phone.
+
+| Script | Use |
+|---|---|
+| `scripts/shot.sh <zoom x>...` | Pro photo with each zoom button (427, 526, 650), reports sensor mode and crashes |
+| `scripts/hr.sh` | Functions for High Resolution: `hron`, `hroff`, `pick` (tap a menu item by name), `ui` (what is on screen), `hrshot <label> <zoom x>` (one photo, pulls the files, lists crashes) |
+| `scripts/hrinfo.py`, `scripts/hrcmp.py` | Size, levels, ISO of DNG and JPG files. Detail and brightness of several JPGs side by side |
+| `scripts/rawdirect.py <dng>...` | Which codes a DNG uses and how much noise neighbouring pixels share |
+| `scripts/hires.sh <zoom x>...` | High Resolution photo with each zoom button, reports sensor mode and crashes |
+| `scripts/matrix.sh "4k 60 35 still"...` | Pro video at each resolution, frame rate and lens |
+| `scripts/vid.sh <label> [still]` | One clip with the current settings |
+| `scripts/lin.py`, `scripts/dng_depth.py` | Light level and real bit depth of DNG files |
+| `scripts/black.py <stock.dng> <mod.dng>` | Black level offset, from two shots of the same scene |
+| `scripts/vcmp.sh <out.png> <video>...` | Frames of several clips side by side, with brightness |
+| `scripts/long.sh <label> <seconds>` | One long clip, lists dropped frames. Check the size it prints: a tap on 4K sometimes does not register |
+| `scripts/fov.py <photo> <video>...` | Share of the photo that a video covers |
+| `scripts/whichlib.py` | Which copy of a driver function the running camera uses |
+| `scripts/jlin.py` | Brightness, ISO and shutter of JPG files |
+| `scripts/iqui.sh <digits>` | Sets the LOG switches through the app's settings page |
+| `scripts/iqnow.sh` | Runs on the phone: which steps the driver ran in the last seconds. Needs driver logging |
+| `scripts/iqflags.sh <label>` | One clip, then which image processing stages the driver had on. Needs driver logging. The finished script itself has not been run |
+| `scripts/iqclip.sh <digits>...` | One clip per switch setting (see [Image processing switches](#image-processing-switches-in-log)) |
+| `scripts/iqstat.py <video>...` | Noise, detail, corner brightness, frame gaps and bitrate of these clips |
+| `scripts/geom.sh <reference> <video>...` | Lens distortion of a video against an uncorrected photo or clip |
+| `scripts/noise.py <video>...` | Noise of a static clip: how much it repeats from frame to frame and pixel to pixel |
+| `scripts/noisetex.py <dng> <video>...` | Noise texture of videos against an unfiltered RAW photo |
+
+## Test results
+
+### Brightness fix, 2026-12-25
+
+Lit scene, same manual settings, photos taken within three minutes. RAW is the mean green level as a share of full scale, JPG is mean linear green.
+
+| Lens | Settings | RAW stock | RAW mod | JPG stock | JPG mod |
+|---|---|---|---|---|---|
+| 14 mm | ISO 250, 1/125 s | 8.20 % | 8.05 % | 21.2 % | 20.9 % |
+| 35 mm | ISO 250, 1/125 s | 16.54 % | 17.05 % | 30.5 % | 31.2 % |
+| 85 mm | ISO 160, 1/125 s | 1.51 % | 1.45 % | 1.76 % | 1.67 % |
+
+Auto exposure, lit scene, 14 and 35 mm: ISO 157 and 112 with the mod, 160 and 109 on stock, all at 1/100 s. (Taken before the gain limit fix.)
+
+Almost dark scene, 35 mm, ISO 12800, 1/10 s: auto exposure measures a frame luma of 15.4 with the mod and 15.8 on stock.
+
+Emulation (`test_gain.py`): 1,215 cases per library, all pass. Modes other than the added copies give output identical to stock.
+
+### Pro video look, LOG off, 2026-12-25 19:35 to 19:46
+
+4K30, same scene, auto exposure. Mean linear brightness (R G B, % of full scale) of the same part of the frame. An object in the foreground was moved between the stock and the final clips, so small differences are expected.
+
+| Lens | Stock | Mod before the tuning patch | Mod now |
+|---|---|---|---|
+| 14 mm | 22.8 23.2 23.8 | 37.1 37.5 37.6 | 23.5 25.3 27.2 |
+| 35 mm | 23.8 24.9 26.9 | 32.6 34.8 38.1 | 25.0 28.1 31.9 |
+| 85 mm | 19.2 19.6 23.9 | 30.5 32.8 41.5 | 19.2 19.2 24.9 |
+
+With the tuning patch, LOG off, photo taken while recording:
+
+| Clip | Result |
+|---|---|
+| 4K30, 14, 35, 85 mm | 4080x3072, 30.00 fps, no gaps (no photo taken) |
+| 4K60, 14 and 35 mm | 4080x3072, 60.04 fps, no gaps, photo saved |
+| 4K60, 85 mm | 4080x3072, 58.25 fps, one 34 ms gap, photo saved |
+| 1080p60, 35 mm | 1920x1440, 59.49 fps, one or two dropped frames, photo saved |
+
+60 fps, clips from 19:47 to 19:59, same measure. Objects in the scene were moved between the two sets, so only the look of the same objects can be compared closely. It matches.
+
+| Lens | LOG off, stock | LOG off, mod | LOG on, stock | LOG on, mod |
+|---|---|---|---|---|
+| 14 mm | 23.8 24.2 25.3 | 23.9 24.5 25.0 | 13.9 13.9 13.8 | 13.6 13.6 13.3 |
+| 35 mm | 26.8 28.8 31.4 | 25.2 28.1 31.7 | 14.7 15.3 15.4 | 14.3 15.1 15.3 |
+| 85 mm | 23.6 22.2 26.0 | 19.2 19.2 24.8 | 14.6 14.8 15.7 | 13.4 13.7 14.9 |
+
+Other frame rates and LOG, final brightness and tuning patches:
+
+| Clip | Result |
+|---|---|
+| LOG off, 4K24 on 14 mm, 4K25 on 35 mm, 1080p30 on 35 mm | 24.00, 25.01 and 30.00 fps, no gaps. Photos while recording at 24 and 25 fps saved |
+| LOG off, 4K50 on 85 mm | 49.73 fps, one dropped frame, photo saved |
+| LOG on, 4K60 on 14, 35, 85 mm | 58.96, 59.77 and 58.52 fps, a few single dropped frames, HEVC Main 10, 4080x3072 |
+| LOG on, 4K30 on 35 mm | 30.00 fps, no gaps |
+
+The photo button is greyed out while LOG records, on stock too.
+
+30 s clips on 35 mm at 4K60, 20:15 to 20:25:
+
+| Clip | Frames | Dropped |
+|---|---|---|
+| LOG off | 1848 | 0 |
+| LOG on | 1834 | 15 |
+| LOG on, CPU and GPU clocks raised for the test | 1841 | 5 |
+| LOG on, stock (3840x2160) | 1849 | 0 |
+| LOG off and on at 1080p60 | 1850 each | 0 |
+
+The image processor's firmware logs "DMI_STATUS polling timed out" during these clips. It is not the cause: LOG off logs it five times as often and drops nothing.
+
+Emulation (`test_tune.py`): 6,901 scene and mode combinations, all pass.
+
+### Pro photo, 2026-12-25 19:49 to 20:12
+
+| Setting | 14 mm | 35 mm | 85 mm |
+|---|---|---|---|
+| RAW, default resolution | mode 31, DNG uses all 14-bit codes | mode 25, all 14-bit codes | mode 39, even codes only |
+| JPG only | mode 31 | mode 25 | mode 39 |
+| High Resolution (replaced on 2026-12-26) | mode 1, 50 MP JPG and 50 MP 10-bit DNG | same as 14 mm | mode 39, 50 MP JPG and 12.5 MP 14-bit DNG |
+
+No crash in any of these. DNG black level 1024 and white level 16368 in the 14-bit files, 64 and 1023 in the 50 MP files.
+
+### Before the brightness fix, 2026-12-25
+
+These cover readout mode, file format and stability. The newer tables above replace the Pro video and High Resolution results.
+
+- **LOG off:** 4K60 on all lenses, 4K50 on 14/85 mm, 4K30 on 35/85, 4K25 on 35, 4K24 on 14, 1080p60 on all, 1080p30 on 14/85. Right mode and size, photos while recording saved, no crashes.
+- **LOG on:** 4K60 on all lenses, 4K30 on 14/85, 4K25 on 35, 1080p60 on 35, 1080p30 on 14. HEVC Main 10, no dropped frames.
+- **Pro photo:** 14-bit DNG on 14 and 35 mm, 13-bit effective on 85 mm. 0.6 s and 8 s exposures work. High Resolution also passed, but only because the scene was almost dark; it crashed later in a lit scene.
+
+### Other modes with the final build, 20:12 to 20:43
+
+| Mode | Result |
+|---|---|
+| Pro video 8K30 on 14 mm, 4K120 on 14, 35 and 85 mm, 1080p240 on 35 mm | Stock sensor modes, right size and rate, no gaps |
+| Pro photo, 5 s exposure, 35 mm, RAW | Saved, 14-bit, exposure time and ISO right in the DNG |
+| Photo 35 mm, Landscape & Night, Portrait | Stock sensor modes, photo saved |
+| Front camera, Photo | Works, photo saved |
+| Video 16:9 at 4K60, 14 mm | Stock sensor mode, 60.03 fps, no gaps |
+| Telephoto extender | Not tested, needs the accessory lens |
+
+### Switches for the processing steps in LOG, 2026-12-25 21:29 to 21:55
+
+4K60, LOG, 14 mm, patched driver files, property set by hand. The driver log showed each of the steps 1 to 6 off when its digit was set.
+
+| Setting | Noise, scene lit by the torch | Noise, dark scene | Remarks |
+|---|---|---|---|
+| all on (stock) | 0.74 | 1.84 | same noise in the next frame: 0.73 |
+| RAW noise filter off | (1.76) | 2.63 | |
+| within frames off | 1.05 | 2.76 | |
+| across frames off | (1.87) | 1.00 | smoother alone, because the filter within frames gets stronger |
+| extra pass off | 0.77 | 2.85 | |
+| sharpening off | (1.75) | 1.95 | detail 45.4 to 19.3 |
+| vignette correction off | not compared | 3.05 | corners 243 to 164 of 1023, no colour cast |
+| all six off | 1.71 | 4.04 | same noise in the next frame: 0.43 |
+
+Values in brackets come from clips with a drifting picture or other exposure and cannot be compared. The dark clips also vary between recordings, so small differences mean little. No picture faults seen. 0 to 2 frame gaps per 2.5 s clip, also with everything on.
+
+Distortion, radial shift against an uncorrected clip, 14 mm (`geom.sh`):
+
+| Clip | 1200 to 1500 px from centre | 1500 to 1800 px | 1800 to 2100 px |
+|---|---|---|---|
+| Stabilisation on, switch at stock | -11.3 | -21.3 | -39.0 |
+| Stabilisation on, distortion correction off | -0.6 | -1.0 | -0.8 |
+
+Through the app's settings page, 22:03 to 22:09, 4K60, LOG, stabilisation on:
+
+| Test | Result |
+|---|---|
+| All off, then all on, without leaving the app | driver log: steps 2 to 5 off, then on again |
+| Distortion correction off, 14 mm | -1.7 px at 1500 to 1800 px, stock -21.3 |
+| Property with distortion off: Pro LOG, Video, Photo, LOG off, Home | 1, 0, 0, 0, 0. Back to 1 when Pro LOG opens again |
+| 35 mm, all on / all off | noise 1.08 / 1.37, corners 333 / 256, no frame gaps |
+| 85 mm, all on / all off | noise 1.57 / 2.21, corners 401 / 301, no frame gaps, 58.5 fps as before |
+| 4K30 on 14 mm and 1080p60 on 35 mm, all off | right size and sensor mode, no frame gaps |
+| 30 s at 4K60 on 35 mm, all off / all on | 1 / 0 dropped frames |
+| LOG off and Video, all switches off | driver log: all steps on. LOG off picture the same with switches on and off (noise 2.22 / 2.21, corners 286 / 286) |
+| Pro photo RAW + JPG and Photo, all switches off | files written, no crash. Picture not compared |
+| Crash records (`/data/tombstones`) | none new during these tests |
+| Sensor mode with all off | 14-bit on 35 and 85 mm (modes 5 and 12) |
+
+### Single shots and the new name, 2026-12-26, 17:43 to 17:50
+
+Installed version: app d4eda5b090ca4e27, `libvivo.vas.adapter.vcf.so` 7680ad9db7d80df9, `libcamxofehwl.so` fb30a37830aa573a, `libcamxhwlipedriver.so` 8607313fde206400, `libeis_process.so` bfea44a469707d05. The phone was lying still. No new crash record (`tombstone_01` is still the newest).
+
+| Photo, Pro, RAW | Lens, sensor mode | DNG |
+|---|---|---|
+| High Resolution, auto | 14 mm, 11 | 8192x6144, black 64, white 1023, ISO 441 |
+| High Resolution, auto | 35 mm, 13 | 8192x6144, black 64, white 1023, ISO 290 |
+| High Resolution, auto | 85 mm, 18 | 8160x6144, black 64, white 1023, ISO 740 |
+| High Resolution, ISO 1600 | 35 mm, 13 | 8192x6144, white 1023 |
+| High Resolution, flash "Turn on" | 35 mm, 13 (14 mm was meant, the tap missed) | 8192x6144, white 1023, ISO 74, fired |
+| High Resolution, 2 s | 14 mm, 11 | 8192x6144, white 1023, file there about 2 s after the tap, so not taken twice |
+| Default resolution, auto | 14 mm | 4096x3072, black 1024, white 16368, 14-bit |
+
+- JPGs from the three auto photos are 8192x6144 and 8160x6144.
+- Lens switches (`swvid`, 4 switches): no dark moment.
+- Shutter press (`shvid`): the preview dims evenly to 25 % for 46 to 59 ms, in High Resolution (57 and 59 ms) and at default resolution (46 ms). That is the app's own shutter effect, the buttons on top stay lit. The earlier note that one shot has no dip at all was wrong.
+- Pro video, 4K60 LOG, 14 mm: 4080x3072 HEVC 10-bit, sensor mode 5 (14-bit).
+- LOG switches, set through the settings page: all on, noise 0.26, detail 62.6, corners 362 (centre 407), 7 dropped frames in 3.5 s. All off, noise 0.65, detail 17.1, corners 228 (centre 406), none dropped. So the switches reach the driver under the new property name. The dropped frames are the known LOG 4K60 limit.
+- The user's saved switches (all seven off, optical on) came through the rename.
+- Only Pro: Pro photo after a swipe and after a cold start.
+- Not tested again after the rename: single LOG switches, stabilisation switches, distortion correction (needs digital stabilisation), default resolution on 35 and 85 mm, flash on 14 and 85 mm. The code for these did not change, only names.
+
+### High Resolution with RAW, 50 MP at every ISO, 2026-12-26, 05:05 to 05:09
+
+With one frame, the way it works again since 17:39. The new test is in the section above. No new crash record. All DNGs 10-bit, black 64, white 1023.
+
+| Photo | 14 mm | 35 mm | 85 mm |
+|---|---|---|---|
+| auto, dim, no flash | 8192x6144, ISO 3172 | 8192x6144, ISO 2247 | 8160x6144, ISO 3200, 1/10 s |
+| ISO 250, slow shutter | 8192x6144, 0.38 s | 8192x6144, 0.27 s | not taken |
+| flash | 8192x6144, ISO 208 | 8192x6144, ISO 115 | 8160x6144, ISO 442 |
+
+Also checked: JPG only at ISO 2243 on 35 mm stays in the 12.5 MP mode as on stock (property 0). RAW at default resolution is still 14-bit (35 and 85 mm). Pro video LOG 4K60 opens in mode 5, a photo in Photo mode was saved. The DNG pixels were developed and looked at: right colours, fine print readable.
+
+### Flash with RAW, 2026-12-26, 04:54 to 04:58
+
+Taken with the 12.5 MP version of High Resolution. For the final version see [Final tests](#50-mp-with-more-than-10-bits). "Fired" is from the EXIF data.
+
+| Setting | 14 mm | 35 mm | 85 mm |
+|---|---|---|---|
+| Always on | ISO 366, light on | ISO 162, light on | ISO 638, fired |
+| Turn on | ISO 212, picture brighter near the phone | ISO 124, picture brighter near the phone | ISO 2361, fired |
+| Auto | not taken | ISO 123, fired | not taken |
+| Turn on, default resolution | not taken | ISO 124, fired | not taken |
+
+### High Resolution in 14-bit 12.5 MP (given up), 2026-12-26
+
+Version with both app patches, 04:47 to 04:51. No new crash record.
+
+| Photo | 14 mm | 35 mm | 85 mm |
+|---|---|---|---|
+| RAW, ISO 250, 1/50 s (the case that crashed on 2026-12-25) | DNG 4096x3072, black 1024, white 16368, JPG 8192x6144 | same, sensor mode 25 | not taken |
+| RAW, auto, dim | same, ISO 2918 | same, ISO 2714 | DNG 4080x3072, ISO 12328, JPG 8160x6144 |
+| JPG only, light on | 8192x6144, ISO 200 or so | 8192x6144, ISO 234 | 8160x6144, ISO 12333 (light went off by itself) |
+| RAW, default resolution | DNG as above, JPG 4096x3072 | same | not taken |
+
+Are the DNGs the sensor's own data (`rawdirect.py`, dim scene)? Noise shared with the next pixel of the same colour, 0 is none:
+
+| DNG | Different codes | Step | Next pixel | Next row |
+|---|---|---|---|---|
+| 14 mm, High Resolution / default | 891 / 889 | 1 | 0.13 / 0.14 | 0.09 / 0.10 |
+| 35 mm, High Resolution / default | 955 / 951 | 1 | 0.05 / 0.05 | 0.05 / 0.06 |
+| 85 mm, High Resolution | 211 | 2 | 0.01 | 0.01 |
+
+JPG with the light on, against stock's real 50 MP photo: same framing, mean red, green and blue of the whole photo between 7 % lower and 1 % higher. Focused on the printed text by tapping, small print is about as readable on 14 and 35 mm, with much less noise. Without tapping, the new version focused on the paper under the focus point (its edge is sharp), stock on the box behind it, so the photos without tapping cannot be compared for detail. Only this scene was compared.
+
+### Stabilisation in Pro video, 2026-12-26
+
+What the running camera is asked for (`dumpsys media.camera`, helper `stab` in `scripts/lab.sh`), phone lying still. 14, 35 and 85 mm gave the same values in every row that lists all three.
+
+| App and setting | Lenses checked | Optical | Digital |
+|---|---|---|---|
+| Pro video, LOG 4K60, Video stabilization off | 14, 35, 85 mm | off | off |
+| Pro video, LOG 4K60, Video stabilization on | 14, 35, 85 mm | on | on |
+| Pro photo, Photo stabilization on | 14, 35, 85 mm | on | off |
+| Rawr 0.5.2.19, as opened | 14 mm | on | off |
+
+- These are the requested modes. The movement of the lens itself was not measured, and no handheld clips were compared.
+
+**With the separate switches, 04:12 to 04:20.** Set by tapping the settings page, LOG 4K60 unless stated:
+
+| Switches | Lenses checked | Optical | Digital |
+|---|---|---|---|
+| Both on | 14, 35, 85 mm | on | on |
+| Optical on, digital off | 14, 35, 85 mm | on | off |
+| Both off | 14, 35, 85 mm | off | off |
+| Optical on, digital off: after an app restart, LOG off, 4K120, 8K30 | 14 mm | on | off |
+
+| Test | Result |
+|---|---|
+| Digital on, optical off, digital on, digital off, optical off | saved and shown as 1/1, 0/0, 1/1, 1/0, 0/0 (optical/digital) |
+| Values the camera is asked for, all three states | only the two stabilisation values differ |
+| Clips on 85 mm, about 2.3 s each | 0 frame gaps in all three states, 4080x3072 10-bit |
+| Framing, optical only against both off, 85 mm | same, 0.03 px shift, so no crop |
+| Sensor mode with optical only, LOG 4K60, 14 mm | 5 (14-bit, 4096x3072), as before |
+| Pro photo afterwards | optical on, digital off, as before |
+| Crash records | none new |
+
+The driver log and the kernel log show no readable command to the lens stabiliser in any state, also not with both on, so the lens movement itself is not confirmed. Handheld clips were not compared.
+
+### Only Pro mode, 2026-12-26, 16:58 to 17:06
+
+| Test | Opens or stays in |
+|---|---|
+| Normal start | Pro photo |
+| Swipe left, swipe right, swipe where the bar was | Pro photo |
+| Button beside the shutter | Pro photo <-> Pro video |
+| Start for video (`VIDEO_CAMERA`), request for Video mode | Pro video |
+| Request for Night mode | Pro photo |
+| Request for the front camera | the last used Pro mode, camera 4, no front camera |
+| Lock screen camera (started with the phone unlocked), back from the home screen | the last used Pro mode |
+| "Restore defaults", then a cold start | Pro photo |
+| Photo for another app (`IMAGE_CAPTURE`) | vivo's Portrait and Photo modes, with Cancel, as intended |
+
+A Pro video LOG clip was saved (4080x3072, 10-bit, 60 fps, 144 frames). No new crash record. Not tested: taking a picture for a real other app, the camera button, and the lock screen camera with the phone really locked. For the "Restore defaults" test the app settings were saved before and put back after (all 48 files identical).
+
+### Open gate, 2026-12-25
+
+Share of a 4:3 Pro photo that each video covers, measured with `scripts/fov.py`:
+
+| Video | 14 mm | 35 mm | 85 mm |
+|---|---|---|---|
+| Pro video with the mod, LOG off | 100.5 x 100.9 % | 99.2 x 99.6 % | 99.7 x 99.7 % |
+| Pro video with the mod, LOG on | 100.4 x 100.8 % | 99.5 x 99.9 % | not measured |
+| Pro video on stock, LOG off | 100.0 x 75.0 % | 99.9 x 74.9 % | 98.8 x 73.8 % |
+| Video, Frame "Wide" with the mod | 60.3 x 60.5 % | 59.0 x 59.3 % | not measured |
+| Video, 16:9 | 70.5 x 52.8 % | not measured | not measured |
+
+**Attempt to make Video "Wide" full height (removed).** The selection rule chose vivo's 4:3 modes 19 (14 mm) and 20 (35 mm). With automatic video HDR on, the stream stalled, because the session expects two exposures per frame and these modes have one. With video HDR switched off by a hook in the app, the camera service crashed while building a pipeline (`CamX::CNodeImpl::Initialize`, index out of bounds). The cause was not found.
+
+### Image processing in Pro video, 2026-12-25
+
+4K60, 14 mm, stabilisation off, dim scene. Read from the driver log (`FillStripingParams`) for every frame of the recorded stream. 35 and 85 mm, other frame rates and stabilisation were not checked.
+
+| Stage | LOG, mod | LOG, stock | LOG off, mod |
+|---|---|---|---|
+| Spatial noise reduction (`anr`), 3 of 4 scales | on | on | on |
+| Temporal noise reduction (`tf`), 3 of 4 scales, motion aligned | on | on | on |
+| Extra noise reduction pass (`hnr`) | on | on | on |
+| Sharpening (`asf34/35`) | on | on | on |
+| Colour fringe correction (`cac`), chroma enhancement and suppression | on | on | on |
+| Local tone mapping (`ltm20`) | off | off | on |
+| Tone curve (`glut`) and 3D colour LUT (`lut`) | off | off | on |
+
+- LOG at ISO 1000 has the same stages as at ISO 12800, plus `refine` on two scales. Its meaning is not known.
+- With LOG on, IPE2 writes the file and IPE0 the preview. The preview also has `glut` on.
+- The LOG curve is applied to the RAW frame on the GPU, before demosaicing and before noise reduction (vivo's node `NodePreviewRawLOG`, `liblog_lut.so`). Its code is a plain table lookup, without filtering.
+- vivo's RAW denoiser (`libvivo_raw_nr*.so`) is on the phone but was not loaded with LOG on, and no RAW algorithm node ran with LOG off.
+- A RAW stage (OFE3) runs before the LOG curve: defective pixel and green balance correction, **a RAW noise filter (`ABFBincorr`)**, lens shading (vignette) correction, white balance and colour fringe correction. All are on. The first version of this section missed the noise filter.
+- The app requests noise reduction, edge and tone map mode FAST. Noise reduction comes from the setting `pref_noise_reduction`, which was on. The "Recording noise reduction" button in Video is for sound.
+
+Effect on the noise of a static scene (`noise.py`, `noisetex.py`). Unfiltered noise does not repeat between frames.
+
+| Clip | Same noise in the next frame | Same noise in the next pixel | Grain (8 = every pixel independent) |
+|---|---|---|---|
+| RAW photo, one green plane | not measured | 0.05 | 8.1 |
+| RAW photo, plain demosaic | not measured | 0.45 | 5.1 |
+| LOG, mod, ISO 12800 | 0.63 | 0.74 | 3.5 |
+| LOG, stock, ISO 12800 | 0.61 | 0.80 | 2.9 |
+| LOG, mod, ISO 1000 | 0.57 | not measured | not measured |
+
+The first column comes from other clips with the same settings than the last two. HEVC compression (106 to 129 Mbit/s) adds some of this smoothing, and its share was not measured. An attempt to express the noise reduction as a percentage failed, because the LOG curve could not be fitted well enough.
+
+## History
+
+Newest first. Times are AEDT on 2026-12-25, unless a date is given.
+
+- **2026-12-26, 18:00 to 18:15** Moved this folder from `rawr-app/` to `vscode Projects/x200u-camera-mod` at the user's request. The tool paths in 19 files were changed to `../rawr-app/.rawr-tools`. Checked from there: phone reachable, 23 files mounted, helpers load, `vas_patcher.py` gives the same file, `app/build.sh` gives the same app (d4eda5b090ca4e27). Local git repository made and linked to GitHub, nothing committed or uploaded yet. Nothing changed on the phone.
+- **2026-12-26, 17:43 to 17:55** Renamed version mounted and tested: single 50 MP shots on all three lenses, everything else as before. 21 test files deleted, 17,482 files in the camera folder as before. `AGENTS.md` is now in this folder (moved at 17:44, not by the assistant), link corrected.
+- **2026-12-26, 17:36 to 17:45** The user asked to rename everything to x200u-camera-mod (until then cam-stock-mod). Renamed: the project folder, the folder on the phone (`/data/adb/`), the app package (`x200ucameramod`, hyphens are not allowed there), the APK, the system properties, the log tag, the file with the user's switch settings (moved, content unchanged). Older entries here use the new name too. App and four driver files rebuilt, because the property names are inside them. The first try to rename the folder failed, my own shell was still in it.
+- **2026-12-26, 17:30 to 17:39** The user asked to remove the shot merge. Taken out of `Iq.java` and `Pro.java`. `camera.qcom.so`, `libvcf_session.so` and `libvcf_features.so` are stock again (checked by checksum) and no longer in `targets.txt`: 23 files. `libvivo.vas.adapter.vcf.so` is made by `vas_patcher.py` again. Mounted at 17:39 (app e71ea297d88c5f6e), not tested in that form because the rename came right after.
+- **2026-12-26 18:00** Checked all modes of the 14 and 35 mm sensors for a single shot with more than 10 bits at 50 MP: there is none. Nothing changed on the phone.
+- **2026-12-26 17:35 to 17:50** The user insisted that 85 mm has a high resolution way to more than 10 bits, and was right: the 200 MP readout, summed. Measured with the test program, nothing in the mod changed, test files removed.
+- **2026-12-26 17:30** The user meant an earlier version of the mod, and was right: from 2026-12-25 20:11 to 2026-12-26 about 05:04 the rule that keeps vivo's 50 MP mode in High Resolution covered only 14 and 35 mm. 85 mm used the mod's 14-bit mode (39): one shot, 4080x3072 DNG, 13 bits in effect. In the version of 04:47 the JPG with it was enlarged to 8160x6144. No sample of an 85 mm High Resolution photo from that evening was kept, this follows from the rule and the photo of 04:47. The same DNG is what default resolution gives now.
+- **2026-12-26 17:20** The user asked whether 85 mm had more bits at 50 MP before the mod. Checked 1,150 old DNGs (read only): no, 10 bits on all lenses.
+- **2026-12-26, 16:43 to 17:10** The user unlocked the phone and reported a black flash when switching lenses. Found and fixed in `aec.c`. Then all modes except Pro switched off and the mode bar hidden. App sha ad4e74b66c60f78c, `camera.qcom.so` 0516680000fc4f6f. 25 test files deleted, logging off, 17,482 files in the camera folder as at the start. The user asked not to look at Rawr files for this work.
+- **2026-12-26, 09:30 to 10:00** Goal 8 finished: 14-bit 50 MP DNG on all three lenses, switched on by the app, now part of the mod (26 files). Added the alignment (09:44). Fixed `raw50` staying on after leaving Pro photo. Tested, then test photos (110 files), test properties and logging removed from the phone. The camera folder has its 17,478 files, the app settings are the same as before except two time stamps. The phone was locked by a test (screen off), the later tests ran from the lock screen camera.
+- **2026-12-26 09:30** Two-frame merge works on 14, 35 and 85 mm with the flag set by hand. Clipped highlights now end at the white level. App version of 09:24 crashed at every start (own mistake in a hook), corrected. Three libraries added to `targets.txt` (26 files), not yet deployed.
+- **2026-12-26, 09:02 to 09:20** First merged 14-bit 50 MP DNG on 14 mm (09:12). Exposure of the second picture is now set in the sensor code, and lands one picture earlier than its request. Four test libraries mounted.
+- **2026-12-26, 06:12 to 06:35** Found the places in vivo's photo path where a second frame can be planned, exposed and merged. Test version of the photo planning library mounted at 06:16, two 50 MP frames per photo, no crash. Changing the exposure in the frame plan or in auto exposure had no effect.
+- **2026-12-26 06:12** More than 10 bits at 50 MP: found that the sensor merges its gains only at 12.5 MP. Put the normal sensor files and gain libraries back at 06:05 (checked by checksum), modes 11, 13, 18 and 31 gave frames afterwards. Measured two 50 MP frames at two gains: 2.3 to 2.65 stops cleaner shadows. Deleted the test frames from the phone; `mount.sh status` shows 23 patched, Pro photo opens in mode 31.
+- **2026-12-26, 05:12 to 05:53** Tests for more than 10 bits at 50 MP with a test program and changed sensor files on 14 mm. The sensor can read both gains at 50 MP and the phone can receive a 14-bit 50 MP stream. Merging inside the sensor does not work yet. The camera driver crashed many times during these tests (`tombstone_31` and all newer ones, the old records were overwritten). It restarted by itself each time.
+- **2026-12-26, 05:11** The user wants the 50 MP DNG with as many bits as possible, 14 bits on the main lenses. Work on that started.
+- **2026-12-26, 05:04 to 05:10** 50 MP DNG at every ISO on all three lenses mounted (23 files) and tested, also with the flash. No crash. App settings compared with the backup: same. 104 test files deleted from the phone, 17,478 files left in the camera folder, as before.
+- **2026-12-26, 04:58 to 05:03** The user wants the highest resolution DNG in High Resolution, not a 12.5 MP one, so the 14-bit version from 04:47 is given up. Checked stock with the mod unmounted: RAW with High Resolution at ISO 250 saves a real 50 MP 10-bit DNG on 85 mm too (8160x6144, sensor mode 18). Earlier versions of this log said that stock has only 12.5 MP there, which was wrong: that photo was taken with the mod's 14-bit mode or in dim light. SuperRAW with High Resolution saves 12.5 MP on all lenses, dim or at ISO 250. All sensor modes at 50 MP are 10-bit, on 85 mm too. New version being built: 50 MP DNG at every ISO on all lenses.
+- **2026-12-26, 04:54 to 04:58** Flash with RAW works (goal 9). Fired on 14, 35 and 85 mm in High Resolution and on 35 mm at default resolution. No crash.
+- **2026-12-26, 04:51 to 04:54** The user asked for the flash with RAW, and for RAW directly from the sensor on all lenses in High Resolution. Checked the DNGs: unprocessed sensor data. Found the app rules that make RAW and flash exclude each other, build started.
+- **2026-12-26, 04:45 to 04:51** 14-bit High Resolution works: app sends no `advance_fullsize`, and a missing DNG type counts as 12.5 MP. Mounted at 04:47 (22 files), tested on all three lenses, no crash.
+- **2026-12-26, 04:39 to 04:45** Two failed versions of 14-bit High Resolution.
+  1. App sends `advance_fullsize=0`: 14 and 35 mm stayed in a 14-bit mode at ISO 250, no crash, JPG 8192x6144 with the right picture. The DNG was unusable: marked 8192x6144 and all zeros, because the app kept the empty 50 MP buffer instead of the 12.5 MP one.
+  2. App unchanged, one instruction patched in `libvivo.vas.adapter.vcf.so` (always vivo's branch for more than ISO 500) and no High Resolution rule in `PD2454.json`: the camera service crashed twice when the camera opened (`tombstone_29`, `tombstone_30`, `RoiBoundaryCheck` in `com.vivo.stats.af.interface_2.0.so`). It is the crash from 2026-12-25 about 20:00: with `advance_fullsize=1` vivo's autofocus gets a frame size of zero in a 14-bit mode. The library patch was removed again.
+- **2026-12-26, 04:25 to 04:39** The user wants 14-bit High Resolution in the stock app. Found how stock chooses: 50 MP frames up to ISO 500, 12.5 MP frames above it or at slow shutter speeds, JPG 50 MP in both cases. Reference photos taken with the version from 04:22. In the app RAW and the light exclude each other, so choosing the light silently changes RAW to JPG.
+- **2026-12-26, 04:22 to 04:25** Looked into 14-bit for High Resolution on 14 and 35 mm. Vivo's sensor data and Rawr's own files show 10-bit only at 50 MP. Nothing changed. The three test clips were deleted from the phone.
+- **2026-12-26, 04:11 to 04:22** Separate switches for optical and digital stabilisation built, mounted and tested (22 files). Rawr opened for 42 s to look for the crash again, no crash. Driver logging was on for about a minute. App settings compared with the backup: same.
+- **2026-12-26, 04:06 to 04:11** Started on the switch for optical stabilisation. Found a driver crash record from 04:03:11 that the check before it had missed: the camera driver crashed while Rawr was open.
+- **2026-12-26, 04:00 to 04:05** Checked at the user's question whether Video stabilization off also turns optical stabilisation off. It does. Rawr keeps optical on. The setting was switched on for about a minute and then off again. Nothing recorded, nothing in the mod changed.
+- **22:15 to 22:18** All switches back on, stabilisation and torch off again, app settings compared with the backup (same). 45 test files, driver logs and temporary files deleted from the phone, logging off, start test passed. Two clips and a picture of the settings page kept in `bitdepth/samples`.
+- **22:09 to 22:14** Other modes checked with all switches off: LOG off, Video and photos are not affected.
+- **22:03 to 22:09** The settings work in the app, on all three lenses. 22 files mounted. The first version could not switch a step back on without reopening the camera, the second one starts a new session when the settings page closes.
+- **21:50 to 22:00** Patched `libeis_process.so` loaded, distortion correction switches off as intended. App switches written, build started. The three driver files added to `targets.txt` and `driver/stage`.
+- **21:36 to 21:50** Compared clips for each switch, lit and dark. Found that vivo's stabiliser does the distortion correction, not the app setting "Ultra wide-angle correction". Setting `vivoEISetLDCOpen` in `com.vivo.algo.eis.so` had no effect, the flag in the lens table of `libeis_process.so` works.
+- **21:16 to 21:36** Built the driver part of the LOG switches. A first patch of `camera.qcom.sm8750.so` had no effect, the stages run in `libcamxhwlipedriver.so`. With that file patched, the driver log shows each of the six steps off when its digit is set (4K60, 14 mm). No crash. Eight recordings started for checking the picture.
+- **21:00 to 21:15** Checked at the user's request which noise reduction and other processing Pro video applies. LOG has spatial and temporal noise reduction and sharpening on, the same on stock. The mod was off for about a minute for the stock clip, then all 19 files were mounted again. Test files and driver logs removed from the phone, driver logging off, app settings unchanged. One LOG clip and one RAW photo kept in `bitdepth/samples`.
+- **20:55** Final check: emulator tests pass and all 19 mounted files match this folder.
+- **20:46** Deleted 107 test files, the driver logs and temporary files from the phone, and 14 GB of test media here. Samples are kept in `bitdepth/samples`. App settings restored.
+- **20:39** Measured the field of view: Pro video covers the full sensor, Video "Wide" about 60 %. Earlier versions of this log called "Wide" open gate, which was wrong.
+- **20:27 to 20:38** Tried to make Video "Wide" read all rows. It crashed the camera service three times and was removed.
+- **20:18 to 20:25** Found that LOG at 4K60 drops about one frame every two seconds, and that stock LOG does not.
+- **20:15** The 60 fps look matches stock, LOG off and on. 24, 25, 30 and 50 fps pass.
+- **20:11** High Resolution fixed: on 14 and 35 mm the selection rule keeps the stock mode. No crash on any lens. The autofocus patch from 20:00 was removed again.
+- **about 20:00** High Resolution photos on 14 and 35 mm crashed the camera service several times while testing. First cause: vivo's autofocus code divides by a frame size of zero. A patch for that only moved the failure into the photo engine, because the 50 MP photo cannot be taken from a 14-bit mode.
+- **19:58** Recorded 4K60 reference clips on stock, LOG off and on.
+- **19:48** LOG at 4K60 and 4K30 and Pro photos in RAW and JPG rechecked: no crashes.
+- **19:46** Pro video now looks like stock. The tuning patch works in `com.qti.feature2.gs.sm8750.so`. Three earlier attempts in `chi.override`, `rtmcx`, `mcreprocrt`, `generic` and `libchifeature2` had no effect, because the driver does not call the copies in those files. They were removed again.
+- **19:32** Work resumed. The user had deleted all test photos and videos from the phone. LOG was on and 0.6x selected.
+- **16:21** Found why Pro video with LOG off had more contrast than stock: the tuning files have no entry for the added modes.
+- **16:16 to 16:19** Pro video at 4K60, 4K30 and 1080p60, LOG on and off, all lenses: right modes and sizes, no crashes.
+- **16:15** Photos at identical manual settings match stock within 5 % on all three lenses.
+- **16:10** Gain limits of the added modes fixed, so manual ISO below 1144 (85 mm: 400) is obeyed. 85 mm sensor gain is no longer scaled, only capped at 16.
+- **16:00** Tried a factor of 4 for 85 mm. Wrong: auto exposure hides the real gain on this lens, and the sensor had been at its cap. Only manual exposures are reliable for comparing gain.
+- **15:58** Started this log and `AGENTS.md` at the user's request. The user moved the phone so that it sees a real scene.
+- **15:51** Second version of the gain fix: reported sensor gain divided by 16. Brightness now matches stock.
+- **15:44** First version of the gain fix mounted. RAW matched stock, but JPG and preview were about 16 times too bright because the driver feeds the result back in.
+- **15:3x** Found that the 14-bit pictures were four stops too dark at the same settings. Earlier checks had missed it because auto exposure raised the gain.
+- **15:2x** LOG works again after `raw16_patcher.py` was made to check whether LOG is on.
+- **about 15:13** LOG crashed on every lens because the RAW16 patch also applied to LOG. While the camera was down, test taps went to another app that was open on the phone. All tap helpers now check first.
+- **before 15:00** Added the 14-bit mode copies, selection rules, autofocus, RAW16, photo engine and video pipeline patches. Fixed the crashes found on the way.
+- **about 03:00** Ported the 4:3 14-bit DCG patches from the RAWR guide to this build. Gave the mod its first name.
+- **about 02:00** Open gate video.
+
+App settings as the user has them (2026-12-26 17:50): Pro photo, RAW, High Resolution, 0.6x, auto ISO and shutter, EV -0.7, spot metering, flash off. All seven LOG switches off, optical stabilisation on, digital off. The settings from before all testing are in `bitdepth/prefs-before.xml`.

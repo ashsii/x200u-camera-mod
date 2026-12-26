@@ -1,0 +1,1 @@
+package android.hardware.camera2; import android.hardware.camera2.params.BlackLevelPattern; public class CameraCharacteristics { public static class Key<T> {} public static final Key<Integer> SENSOR_INFO_WHITE_LEVEL=null; public static final Key<BlackLevelPattern> SENSOR_BLACK_LEVEL_PATTERN=null; }

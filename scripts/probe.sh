@@ -1,0 +1,2 @@
+# source after env.sh. probe <name> <cam> <mode> <w> <h> [more key=value] : force a sensor mode, save the middle of a frame on the phone
+probe() { n=$1 c=$2 r=$3 w=$4 h=$5; shift 5; $A shell "CLASSPATH=/data/local/tmp/camprobe/probe.jar timeout 35 app_process / camprobe.Main cam=$c row=$r w=$w h=$h out=/data/local/tmp/camprobe/$n $* 2>&1 | grep -v key40 | cut -c1-240 | head -${PL:-5}; ls -t /data/tombstones | head -1"; }
