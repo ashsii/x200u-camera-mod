@@ -129,6 +129,13 @@ method(UI + 'SettingsAdapter', f' T1({STR}{STR}{STR})V', enter(f'invoke-static {
 method(UI + 'SettingsViewPagerUI', ' M()V', enter(f'invoke-static {{}}, {IQ}closed()V'), S3)
 method(UI + 'SettingsUI', ' L6()V', enter(f'invoke-static {{}}, {IQ}reset()V'), S3)
 
+# Red border around the preview while recording (Border.java). f = CameraPreviewCover, which also draws the grid lines.
+BO = 'Lx200ucameramod/Border;->'; COVER = 'com/android/camera/ui/commonui/coverui/f'; STATE = 'Lcom/android/camera/constant/common/StateType;'
+method(COVER, f' onModuleStateChange({STATE})V', enter(f'invoke-static {{p0, p1}}, {BO}state(L{COVER};{STATE})V'), S3)
+method(COVER, f' M({RECT})V', enter(f'invoke-static {{p0, p1}}, {BO}area(L{COVER};{RECT})V'), S3)
+f = os.path.join(S3, COVER + '.smali'); t = open(f, encoding='utf-8').read(); x = '.field private final r:Landroid/view/ViewGroup;'; assert t.count(x) == 1
+open(f, 'w', encoding='utf-8', newline='\n').write(t.replace(x, '.field public final r:Landroid/view/ViewGroup;'))
+
 # Only Pro mode, mode bar hidden (Modes.java).
 MO = 'Lx200ucameramod/Modes;->'; SET = 'com/android/camera/setting/'; stop = lambda a: f'invoke-static {{{a}}}, {MO}ignore(%s)Z\nmove-result v0\nif-eqz v0, :x200ucameramod_go\nreturn-void\n:x200ucameramod_go'
 for m in ('changeSetting', 'changeSettingOnCameraActivityPause'): method(SET + 'SettingManager', f' {m}({STR}{STR})V', one(enter(stop('p1, p2') % (STR + STR))))

@@ -31,8 +31,8 @@ import java.util.Set;
  */
 public final class Iq {
     private static final String TAG = "x200u-camera-mod", PROP = "debug.x200u-camera-mod.iq", RAW50 = "debug.x200u-camera-mod.raw50", KEY = "x200u_camera_mod_iq_", STOCK = "0000000";
-    private static final int TITLE = 3, SWITCH = 8, DISTORTION = 6, OPTICAL = 7;
-    private static final String EIS = "pref_video_advanced_eis";
+    private static final int TITLE = 3, SWITCH = 8, DISTORTION = 6, OPTICAL = 7, BORDER = 8;
+    private static final String EIS = "pref_video_advanced_eis", AUDIO_LEVEL = "pref_audio_level_key";
     private static final String[][] ROWS = {
         {"RAW noise filter", "First noise filter, before the LOG curve"},
         {"Noise reduction within frames", "Smooths noise inside each frame"},
@@ -42,6 +42,7 @@ public final class Iq {
         {"Vignette correction", "Brightens the corners"},
         {"Distortion correction", "Only used when Digital stabilization is on"},
         {"Optical stabilization", "Moves the lens, without cropping. Turning it off also turns off Digital stabilization"},
+        {"Red border while recording", "Around the picture, not in the video"},
     };
     private static volatile String off, photo;
     private static volatile boolean changed, opticalChanged, logSession, proSession;
@@ -133,7 +134,7 @@ public final class Iq {
         if (digital(m)) saveOptical(true); // the app refuses changes while the camera restarts
     }
 
-    /** Adds the switches on the Pro settings page: optical above the app's own (now digital) one, the LOG steps below "Video effects". */
+    /** Adds the switches on the Pro settings page: the border below "Audio level", optical above the app's own (now digital) one, the LOG steps below "Video effects". */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void rows(List list) {
         try {
@@ -144,6 +145,12 @@ public final class Iq {
                 list.add(i, new b0(new Row(OPTICAL), SWITCH, "default_scope"));
                 break;
             }
+            int at = 0;
+            for (int i = 0; i < list.size(); i++) {
+                CameraPreference p = list.get(i) == null ? null : ((b0) list.get(i)).e();
+                if (p != null && AUDIO_LEVEL.equals(p.getKey())) at = i + 1;
+            }
+            list.add(at > 0 ? at : list.size(), new b0(new Row(BORDER), SWITCH, "default_scope"));
             list.add(new b0(null, TITLE, "LOG image processing"));
             for (int i = 0; i < OPTICAL; i++) list.add(new b0(new Row(i), SWITCH, "default_scope"));
         } catch (Throwable t) { Log.w(TAG, "iq rows", t); }
@@ -156,13 +163,14 @@ public final class Iq {
         if (EIS.equals(key) && !"0".equals(value)) { saveOptical(true); redraw(page); }
         int i = index(key);
         if (i < 0) return false;
+        if (i == BORDER) { Border.save(!"0".equals(value)); return true; }
         if (i == OPTICAL) { tapOptical(!"0".equals(value)); redraw(page); return true; }
         save(off().substring(0, i) + ("0".equals(value) ? '1' : '0') + off().substring(i + 1));
         return true;
     }
 
     /** "Restore defaults" in the camera settings. */
-    public static void reset() { save(STOCK); saveOptical(true); Raw.reset(); }
+    public static void reset() { save(STOCK); saveOptical(true); Raw.reset(); Border.save(true); }
 
     private static void save(String s) {
         changed |= !s.equals(off()); off = s;
@@ -173,7 +181,7 @@ public final class Iq {
     private static final class Row extends CameraPreference {
         private final int i;
         Row(int i) { this.i = i; mKey = KEY + i; mDefaultValue = "1"; mDisplayTitle = ROWS[i][0]; }
-        @Override public String getValue() { return (i == OPTICAL ? optical(manager()) : off().charAt(i) == '0') ? "1" : "0"; }
+        @Override public String getValue() { return (i == BORDER ? Border.on() : i == OPTICAL ? optical(manager()) : off().charAt(i) == '0') ? "1" : "0"; }
         @Override @SuppressWarnings("unchecked") public <T> T getValue(Class... c) {
             String v = getValue(); Class<?> k = c == null || c.length == 0 ? String.class : c[0];
             return (T) (k == Boolean.class ? (Object) "1".equals(v) : k == Integer.class ? (Object) Integer.valueOf(v) : v);

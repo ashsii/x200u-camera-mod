@@ -2,8 +2,8 @@
 
 A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
 
-**Last updated:** 2026-12-26 19:52 AEDT
-**State:** mounted (25 files), under the name x200u-camera-mod. **Pro photo has the formats RAW+JPG, RAW (only the DNG) and JPG** (goal 12), installed and tested on 14, 35 and 85 mm. **The green picture in low light in Pro photo is fixed** on 14 and 35 mm (wrong black level, see [Black level](#black-level)). The colours now follow High Resolution. In the darkest parts at 1/1000 s some blue is left. **Still open: Pro video with LOG off on 35 mm is green in low light**, a related fault. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden, rear cameras only. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. No test files or driver logging are left on the phone. Not tested: hand-held High Resolution photos.
+**Last updated:** 2026-12-26 21:43 AEDT
+**State:** mounted (25 files), under the name x200u-camera-mod. **A red border shows around the picture while a video records, with a switch on the Pro features page** (goal 13), installed and tested. **Pro photo has the formats RAW+JPG, RAW (only the DNG) and JPG** (goal 12), installed and tested on 14, 35 and 85 mm. **The green picture in low light in Pro photo is fixed** on 14 and 35 mm (wrong black level, see [Black level](#black-level)). The colours now follow High Resolution. In the darkest parts at 1/1000 s some blue is left. **Still open: Pro video with LOG off on 35 mm is green in low light**, a related fault. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden, rear cameras only. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. No test files or driver logging are left on the phone. Not tested: hand-held High Resolution photos.
 
 ## Contents
 
@@ -34,6 +34,7 @@ What the user asked for, in order:
 10. All modes except Pro are off, and the mode bar is hidden (asked on 2026-12-26, 16:45).
 11. The mod, its folder and all internal names are x200u-camera-mod (asked on 2026-12-26, 17:36).
 12. In Pro photo the old format "RAW", which saves a DNG and a JPG, is called **RAW+JPG**. A new format **RAW** saves only the DNG (asked on 2026-12-26, about 19:00).
+13. A red border around the view while any video is recording, with a setting to turn it on or off (asked on 2026-12-26, about 20:00).
 
 DCG (dual conversion gain) means the sensor reads each pixel at two gains and merges them. The result has 14 bits instead of 10, which adds four stops of highlight range.
 
@@ -79,6 +80,8 @@ su -c "sh /data/adb/x200u-camera-mod/mount.sh status"  # show each file
 
 **Only Pro.** Since 2026-12-26 17:00 Pro photo and Pro video are the only modes, see [Only Pro mode](#only-pro-mode). The row "Video, Frame set to Wide" above can no longer be opened. When another app asks the camera for a photo or video, vivo's normal modes still appear, because Pro cannot hand a picture back.
 
+**While any video records**, a red border runs around the picture on the screen. It is not in the video. Switch: Settings, Pro features, "Red border while recording" (on by default), see [Red border](#red-border-while-recording).
+
 The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW" in log entries and tests before 2026-12-26 19:00 means today's RAW+JPG.
 
 ## Limits
@@ -118,6 +121,8 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 - [x] Dark flash when switching lenses in High Resolution RAW (reported by the user on 2026-12-26). It came from the merge, which is gone.
 - [x] Only Pro mode, mode bar hidden (goal 10).
 - [x] Formats RAW+JPG, RAW (only the DNG) and JPG in Pro photo (goal 12).
+- [x] Red border while recording, with a switch (goal 13).
+- [ ] Red border, not tested: 85 mm, 24 to 50 fps, 8K, 120 and 240 fps, a phone call or full memory ending a recording, the front camera in the video window of another app.
 - [ ] Format RAW, not tested: the camera opened from the lock screen, the telephoto extender, a full memory, bracketing and interval shooting in High Resolution.
 - [ ] High Resolution on 85 mm, possible later, not asked for: one 200 MP shot summed to 50 MP gives 12-bit values, see [below](#50-mp-with-more-than-10-bits).
 - [x] Flash with RAW in Pro photo (goal 9). With manual ISO or shutter the flash stays off, as stock.
@@ -133,7 +138,7 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 
 | File | Change | Made by |
 |---|---|---|
-| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, formats RAW+JPG and RAW, only Pro mode | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Raw.java](app/src/x200ucameramod/Raw.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java) |
+| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, formats RAW+JPG and RAW, red border while recording, only Pro mode | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Raw.java](app/src/x200ucameramod/Raw.java), [Border.java](app/src/x200ucameramod/Border.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java) |
 | `libcamxofehwl.so`, `libcamxhwlipedriver.so`, `libeis_process.so` | Steps that can be switched off in LOG | [iq_patcher.py](driver/iq_patcher.py) |
 | `com.qti.sensormodule.*.bin` (5) | 14-bit modes made full 4:3, plus the added copies with normal gain limits | [sensor_43.py](driver/sensor_43.py), then [plain_modes.py](driver/plain_modes.py) |
 | `PD2454.json` | Pro photo and Pro video choose the added modes. High Resolution keeps the stock mode on all lenses | [patch_selector.py](selector/patch_selector.py) |
@@ -444,6 +449,14 @@ The format menu in Pro photo has three entries: RAW+JPG, RAW and JPG. Code: [Raw
 - **After an app start** the gallery button shows the newest photo. Stock looks only for JPGs there, the mod also accepts DNGs. With a DNG and a JPG of the same second it takes the JPG.
 - The phone still computes the JPG for each shot, because its photo engine needs that step. RAW is therefore not faster than RAW+JPG.
 
+### Red border while recording
+
+[Border.java](app/src/x200ucameramod/Border.java), hooks in [build.py](app/build.py). The class that draws the grid lines (`CameraPreviewCover`, `com.android.camera.ui.commonui.coverui.f` in `classes3.dex`) hears every camera state in every mode (`onModuleStateChange`) and every change of the preview's place (`M(Rect)`). At the start of a recording the mod adds a transparent view with a 4 dp (9 pixel) red frame to the same container (`camera_cover_layout`), below the focus frame and all buttons, and puts it on the preview area the app reports.
+
+- Shown in the states Recording, RecordingResume, RecordingCapturing (a photo while recording) and HitchcockRecording. Hidden in every other state, also while a recording is paused.
+- The switch "Red border while recording" is on the Pro features page under "Audio level", saved as `border` in `x200u_camera_mod_iq.xml`, on by default. "Restore defaults" turns it on.
+- The border is only on the screen, the recorder never sees it.
+
 ### Flash with RAW
 
 Stock forces the flash off while RAW is on, and sets the format to JPG when the flash is switched on. [build.py](app/build.py) removes both rules (`FlashRuleState`, `ProRawRuleState`, `RawRuleSate`) and lets RAW follow the JPG rule on the telephoto lens (`FlashAddition.isNotNeedSpecialFlashDeal`). On 85 mm the flash goes off when switching to that lens, as with JPG, and can be switched on again there.
@@ -501,6 +514,7 @@ bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also c
 |---|---|
 | `scripts/shot.sh <zoom x>...` | Pro photo with each zoom button (427, 526, 650), reports sensor mode and crashes |
 | `scripts/hr.sh` | Functions for High Resolution: `hron`, `hroff`, `pick` (tap a menu item by name), `ui` (what is on screen), `hrshot <label> <zoom x>` (one photo, pulls the files, lists crashes) |
+| `scripts/border.sh` | Functions for the red border: `bshot <label> [seconds] [commands]` records a clip with screenshots before, during and after, `bset` taps the switch in the settings, `pv` and `pp` go to Pro video and Pro photo, `blog` prints the log lines. Source it after `lab.sh`, `hr.sh` and `fmt.sh` |
 | `scripts/fmt.sh` | Functions for the photo formats: `fmt both`, `raw` or `jpg` picks one in the menu, `fshot <label> [seconds] [taps]` takes photos and counts the new DNG and JPG files, `galbtn` prints the file the gallery button opens, `fquick` taps it right after the shutter. Source it after `lab.sh` and `hr.sh` |
 | `scripts/hrinfo.py`, `scripts/hrcmp.py` | Size, levels, ISO of DNG and JPG files. Detail and brightness of several JPGs side by side |
 | `scripts/rawdirect.py <dng>...` | Which codes a DNG uses and how much noise neighbouring pixels share |
@@ -531,6 +545,34 @@ bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also c
 `hr.sh` also has `res def` and `res hr` (switch the resolution and check with the sensor mode that it took), `wbset` and `wbset auto` (fixed white balance and back) and `lens 14`, `35` or `85`.
 
 ## Test results
+
+### Red border while recording, 2026-12-26, 20:07 to 20:18
+
+Installed: app 8a76147efa1269df (20:10). Driver files unchanged. Phone lying still. No new crash record (`tombstone_01`, 05:44, is still the newest). Checked on screenshots unless noted.
+
+| Test | Result |
+|---|---|
+| Pro video LOG 4K60, 14 mm, before, during and after recording | border only during the recording, 9 pixels wide, on all four edges of the picture (columns 0 to 8 and 1071 to 1079, bottom rows 1743 to 1751; at the top the audio level and a button cover part of it) |
+| The video file of that clip | one frame checked, no red at its edges |
+| Pause, then resume | gone while paused, back after resuming |
+| Lens change from 14 to 35 mm while recording | stays |
+| Home key while recording, then back to the camera | gone |
+| Pro video 1080p60, LOG off, grid lines on, photo taken while recording | stays, photo saved |
+| Video asked for by another app (vivo's normal video mode) | border during the recording, gone on the review page |
+| Switch off | no border, also after an app restart |
+| Switch on again | border |
+| "Restore defaults" | switch on |
+
+**Dropped frames**, LOG 4K60, 14 mm, 12 s clips, recorded in the order on, off, off, on, on:
+
+| Border | Frames | Gaps over 25 ms |
+|---|---|---|
+| on | 762, 763, 763 | one per clip, 50, 83 and 50 ms, 0.55 to 0.62 s after the start |
+| off | 766, 763 | one per clip, 33 and 83 ms, 0.60 and 0.82 s after the start |
+
+So the border makes no difference that these five clips can show. The gap near the start is there without it too. A photo while recording in LOG is refused by the app ("Not supported for Log"), as before.
+
+Not tested: see [Open work](#open-work).
 
 ### RAW+JPG, RAW and JPG in Pro photo, 2026-12-26, 19:07 to 19:46
 
@@ -936,6 +978,8 @@ The first column comes from other clips with the same settings than the last two
 
 Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 
+- **2026-12-26, 20:18 to 20:20** Cleaned up: deleted the 18 test files (15 clips, 3 photos, two of them by mistake in Pro photo) from the phone, the camera folder then matched the list from 20:05. App settings put back from the backup of 20:05, app logging off, temporary files removed.
+- **2026-12-26, 20:02 to 20:18** The user asked for a red border while recording, with a setting (goal 13). Found the class that draws the grid lines (`CameraPreviewCover`, `coverui/f` in classes3): it hears every recording state in every mode. Wrote `Border.java` and the switch. App settings backed up again at 20:05, because the user has since changed the photo format to RAW. First build (462cea67, 20:07): no border, the grid lines sit in a `RelativeLayout`, not a `FrameLayout` as assumed. Second build (8a76147e, 20:10): border shows during a 4K60 LOG clip, 9 pixels wide, exactly on the edges of the picture, and is not in the video file. Tested pause, lens change, leaving the app, 1080p, the normal video mode, the switch and dropped frames, all fine.
 - **2026-12-26, 19:47 to 19:52** Cleaned up: deleted the 85 test files (84 photos, 1 clip) from the phone, the camera folder then matched the list from 19:07. App settings put back from the backup of 19:04 (RAW+JPG, as before), app logging off, temporary files removed.
 - **2026-12-26, 19:30 to 19:46** Tested RAW with 1 s and 4 s, bracketing, interval shooting, flash and "Restore defaults", all fine. Added: a RAW photo without a DNG request keeps its JPG. Checked with a test build that forces this (4 of 4). Final build mounted at 19:42, main tests repeated.
 - **2026-12-26, 19:20 to 19:30** Second to fourth build. The gallery button opens the DNG (its "only for the lock screen's list" mark is cleared, and the photo counts as pending until the DNG is saved), also after an app start. RAW+JPG icon enlarged.
@@ -1006,4 +1050,4 @@ Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 - **about 03:00** Ported the 4:3 14-bit DCG patches from the RAWR guide to this build. Gave the mod its first name.
 - **about 02:00** Open gate video.
 
-App settings as the user has them (2026-12-26 19:04, put back after the work): Pro photo, RAW+JPG (called RAW until 19:00), default resolution, 0.6x, auto ISO and shutter, auto white balance, EV -0.7, spot metering, flash off. Pro video: 0.6x, 4K60, LOG on. LOG switches: the first six off, distortion correction on. The settings from before all testing are in `bitdepth/prefs-before.xml`.
+App settings as the user has them (2026-12-26 20:05, put back after the work): Pro photo, RAW (only the DNG, chosen by the user after 19:52), default resolution, 0.6x, auto ISO and shutter, auto white balance, EV -0.7, spot metering, flash off. Pro video: 0.6x, 4K60, LOG on. LOG switches: all seven off (saved value 1111111). The settings from before all testing are in `bitdepth/prefs-before.xml`.

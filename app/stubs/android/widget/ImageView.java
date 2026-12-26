@@ -1,1 +1,1 @@
-package android.widget; import android.graphics.drawable.Drawable; public class ImageView extends android.view.View { public Drawable getDrawable(){return null;} public void setImageDrawable(Drawable d){} }
+package android.widget; import android.graphics.drawable.Drawable; public class ImageView extends android.view.View { public ImageView(android.content.Context c){super(c);} public Drawable getDrawable(){return null;} public void setImageDrawable(Drawable d){} }

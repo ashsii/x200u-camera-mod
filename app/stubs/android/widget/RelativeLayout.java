@@ -1,0 +1,1 @@
+package android.widget; public class RelativeLayout extends android.view.ViewGroup { public RelativeLayout(android.content.Context c){super(c);} public static class LayoutParams extends android.view.ViewGroup.MarginLayoutParams { public LayoutParams(int w, int h){super(w,h);} public void addRule(int verb){} } }
