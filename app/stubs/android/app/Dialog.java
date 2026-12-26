@@ -1,0 +1,1 @@
+package android.app; public class Dialog { public Dialog(android.content.Context c, int theme){} public void show(){} public android.view.Window getWindow(){return null;} public void dismiss(){} public boolean isShowing(){return false;} public void setContentView(android.view.View v){} }

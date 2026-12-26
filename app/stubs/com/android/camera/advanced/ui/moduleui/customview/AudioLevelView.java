@@ -1,0 +1,1 @@
+package com.android.camera.advanced.ui.moduleui.customview; public class AudioLevelView extends android.view.View { public AudioLevelView(android.content.Context c){super(c);} public void setCurrentVolume(int v){} }

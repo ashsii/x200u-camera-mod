@@ -226,6 +226,13 @@ for a in ('protected B:Landroid/widget/LinearLayout;', 'protected x:', 'protecte
     assert t.count('.field ' + a) == 1, a; t = t.replace('.field ' + a, '.field public ' + a.split(' ')[1])
 open(f, 'w', encoding='utf-8', newline='\n').write(t)
 
+# Page "Audio" (Audio.java, AudioPage.java): opened by its row on the Pro features page. Locked level: sent instead of the bar's, and the bar does not move.
+AU = 'Lx200ucameramod/Audio;->'; BARV = 'com/android/camera/advanced/ui/moduleui/customview/AudioLevelView'
+method(UI + 'SettingsAdapter$u', ' onClick(Landroid/view/View;)V', enter(yes(f'iget-object v0, p0, L{UI}SettingsAdapter$u;->l:L{UI}b0;\ninvoke-static {{v0, p1}}, {AU}click(L{UI}b0;Landroid/view/View;)Z', 'return-void')), S3)
+method('com/android/camera/videoadvanced/addition/AudioLevelAddition', ' setVolumeToAudioManager(I)V', enter(f'invoke-static {{p1}}, {AU}send(I)I\nmove-result p1'), S3)
+method(BARV, ' a(Landroid/view/MotionEvent;)V', enter(yes(f'invoke-static {{}}, {AU}fixed()Z', 'return-void')))
+method(BARV, ' d()V', enter(f'invoke-static {{p0}}, {AU}show(L{BARV};)V'))
+
 APKTOOL = os.path.join(HERE, '../re-tools/apktool/apktool.jar')
 jobs = [subprocess.Popen(['java', '-jar', APKTOOL, 'b', os.path.join(W, c), '-o', os.path.join(W, c + '.apk')], stdout=subprocess.DEVNULL) for c in ('c2', 'c3')]
 assert all([j.wait() == 0 for j in jobs]), 'apktool failed'

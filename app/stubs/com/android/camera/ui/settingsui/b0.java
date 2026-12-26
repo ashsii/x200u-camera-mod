@@ -1,1 +1,1 @@
-package com.android.camera.ui.settingsui; public class b0 { public b0(com.android.camera.setting.api.CameraPreference p, int type, String s){} public com.android.camera.setting.api.CameraPreference e(){return null;} }
+package com.android.camera.ui.settingsui; public class b0 { public b0(com.android.camera.setting.api.CameraPreference p, int type, String s){} public com.android.camera.setting.api.CameraPreference e(){return null;} public String g(){return null;} public void O(java.util.List<b0> l){} }

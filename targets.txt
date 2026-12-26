@@ -28,3 +28,4 @@ driver vendor/com.qti.feature2.rtpostproc.sm8750.so /vendor/lib64/com.qti.featur
 driver vendor/camera/com.qti.tuned.pd2454_s5kjn1.bin /vendor/lib64/camera/com.qti.tuned.pd2454_s5kjn1.bin 12fc0ad0ff3864db7c29130813832dcac111c6dc4c7bdd62a18c43216259bc1f u:object_r:vendor_file:s0
 driver vendor/liblog_lut.so /vendor/lib64/liblog_lut.so de48c35d56e8ad81633c13abbab77bb1e6fbe84f59243c01fbdecd486cbf7a6a u:object_r:vendor_file:s0
 driver vendor/libvivo.vaf.algo.loglut.so /vendor/lib64/libvivo.vaf.algo.loglut.so 4da419e5b3405272ff36af759a420454d733abe266bfee3b3e624170784a13eb u:object_r:vendor_file:s0
+audio audio/ID7.txt /vendor/etc/lvacfs_params/4mic/ID7_AC16_CameraPro.txt 22396da7830cb0d1ad05ce846bbb7c7d4e653eb3ca293f3b8ac021520b97bd48 u:object_r:vendor_configs_file:s0

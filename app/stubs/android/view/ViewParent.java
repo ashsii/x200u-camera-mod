@@ -1,1 +1,1 @@
-package android.view; public interface ViewParent {}
+package android.view; public interface ViewParent { void requestDisallowInterceptTouchEvent(boolean b); }

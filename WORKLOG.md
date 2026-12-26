@@ -2,8 +2,8 @@
 
 A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
 
-**Last updated:** 2026-12-27 04:30 AEDT
-**State:** installed and tested on the phone: all 30 files, app 1e7ac3b3 (80 hooks, since 04:25; the new part is the look of Flash mode, goal 19), `com.qti.chi.override.so` 91bedd96 (since 03:34). **The front camera is complete** (goals 14 to 18): button in the zoom bar, Pro photo in RAW, RAW+JPG and JPG, Pro video with and without LOG, open gate at 24, 25 and 30 fps, 16:9 at 60 fps, Flash mode, its own exposure settings for photo and video, its own default video quality, flash off after every switch, one-tap flash on the rear. Two crashes were found and fixed on the way, see [Front camera](#front-camera). Results: [Front camera, 2026-12-27](#front-camera-2026-12-27-0330-to-0412). Not tested: daylight, highlights in LOG, hand-held, 50 fps, the phone held sideways. Front RAW is 12-bit at 12.5 MP up to ISO 500 and 10-bit above, or 50 MP 10-bit in High Resolution, always from one shot. The rear cameras were checked again after the driver changes for the front. Logging is off. **A red border shows around the picture while a video records, with a switch on the Pro features page** (goal 13), installed and tested. **Pro photo has the formats RAW+JPG, RAW (only the DNG) and JPG** (goal 12), installed and tested on 14, 35 and 85 mm. **The green picture in low light in Pro photo is fixed** on 14 and 35 mm (wrong black level, see [Black level](#black-level)). The colours now follow High Resolution. In the darkest parts at 1/1000 s some blue is left. **Still open: Pro video with LOG off on 35 mm is green in low light**, a related fault. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. Not tested: hand-held High Resolution photos.
+**Last updated:** 2026-12-27 05:14 AEDT
+**State:** installed and tested on the phone: all 31 files, app 2d8dcba0 (84 hooks, since 05:05; the new part is the page "Audio", goal 20), `com.qti.chi.override.so` 91bedd96 (since 03:34). **The page "Audio" for Pro video works** (goal 20): locked level, wind noise reduction on or off, equalizer with automatic total volume, about 0.3 % of one CPU core. Not tested: real wind, loud sound. See [Audio page](#audio-page) and the [results](#audio-page-2026-12-27-0443-to-0512).
 
 ## Contents
 
@@ -41,6 +41,7 @@ What the user asked for, in order:
 17. The flash goes back to off at every switch between photo and video and between front and rear (asked on 2026-12-27, after 03:05).
 18. A setting for photo mode: a tap on the flash button either opens vivo's menu with the flash options, or switches between "always on" and off with one tap (asked with goal 17).
 19. In Flash mode the white also covers the app's top bar and starts a few pixels below Android's status bar. The area below the picture is darker, about as bright as the picture under its white layer (asked on 2026-12-27, about 04:16).
+20. A settings page for sound: a level that is set there and locks the "Audio level" bar of Pro video, a switch for wind noise reduction, and a simple equalizer that changes the recorded sound and lowers the total volume by itself so that it cannot clip. The equalizer must not cost performance (asked on 2026-12-27, about 04:30). Later: a level that follows how loud the surroundings are.
 
 DCG (dual conversion gain) means the sensor reads each pixel at two gains and merges them. The result has 14 bits instead of 10, which adds four stops of highlight range.
 
@@ -56,9 +57,11 @@ su -c "sh /data/adb/x200u-camera-mod/mount.sh off"     # back to stock
 su -c "sh /data/adb/x200u-camera-mod/mount.sh status"  # show each file
 ```
 
-`on` and `off` restart the camera services, which takes about 12 seconds. Add `app` or `driver` to switch only that part.
+`on` and `off` restart the camera services, which takes about 12 seconds. Add `app`, `driver` or `audio` to switch only that part; `app` and `audio` only close the camera app.
 
 ## What works
+
+**Rear cameras** (14, 35 and 85 mm):
 
 | Mode | Sensor readout | File |
 |---|---|---|
@@ -72,6 +75,19 @@ su -c "sh /data/adb/x200u-camera-mod/mount.sh status"  # show each file
 | Pro video, LOG on, 24 to 60 fps | 14-bit 4:3 | same sizes, HEVC 10-bit |
 | Video, Frame set to Wide | 10-bit, as stock | 4080x3072 or 1920x1440, 4:3 but cropped (see Limits) |
 
+**Front camera** (button left of 0.6 in the zoom bar, see [Front camera](#front-camera)):
+
+| Mode | Sensor readout | File |
+|---|---|---|
+| Pro photo, RAW+JPG and RAW, up to ISO 500 | one 50 MP 10-bit shot, each 2x2 group summed | 12-bit DNG, 4080x3072, with RAW+JPG also a 12.5 MP JPG |
+| Pro photo, RAW+JPG and RAW, above ISO 500 | 10-bit 4:3, 12.5 MP | 10-bit DNG, 4080x3072, with RAW+JPG also a 12.5 MP JPG |
+| Pro photo, JPG | 10-bit 4:3, 12.5 MP | JPG |
+| Pro photo, High Resolution, RAW+JPG and RAW | one 50 MP 10-bit shot | 10-bit DNG, 8160x6144, with RAW+JPG also a 50 MP JPG |
+| Pro video, 24 to 30 fps, open gate | 10-bit 4:3 | 4080x3072 (4K) or 1920x1440 (1080p), HEVC 10-bit with LOG, 8-bit without |
+| Pro video, 50 and 60 fps | 10-bit 16:9 | 3840x2160 (4K), HEVC 10-bit with LOG |
+
+Clips recorded and read on the front: LOG at 4K 24, 30 and 60 fps and 1080p 25 fps, without LOG 1080p 25 fps in 4:3 and, before open gate, 4K 30 fps in 16:9. Not recorded: 50 fps, 1080p at 50 and 60 fps, 4K open gate without LOG, High Resolution with the format JPG.
+
 **Bit depth of RAW photos per lens** (Pro photo, always one single shot):
 
 | Lens | High Resolution on | High Resolution off |
@@ -79,12 +95,21 @@ su -c "sh /data/adb/x200u-camera-mod/mount.sh status"  # show each file
 | 14 mm | 50 MP, 10-bit | 12.5 MP, 14-bit |
 | 35 mm | 50 MP, 10-bit | 12.5 MP, 14-bit |
 | 85 mm | 50 MP, 10-bit | 12.5 MP, 14-bit file with 13 bits of real data |
+| Front | 50 MP, 10-bit | 12.5 MP, 12-bit up to ISO 500, 10-bit above |
 
-85 mm is the only lens that could do more than 10 bits at 50 MP in one shot: 12-bit values, by summing its 200 MP readout ([details](#50-mp-with-more-than-10-bits)). This is **not in the mod**. It was measured with the test program only. Until 2026-12-26 about 05:04, 85 mm did differ in High Resolution: it saved the 14-bit 12.5 MP DNG that High Resolution off gives now.
+85 mm is the only camera that could do more than 10 bits at 50 MP in one shot: 12-bit values, by summing its 200 MP readout ([details](#50-mp-with-more-than-10-bits)). This is **not in the mod**. It was measured with the test program only. Until 2026-12-26 about 05:04, 85 mm did differ in High Resolution: it saved the 14-bit 12.5 MP DNG that High Resolution off gives now.
 
-**For open gate, use Pro video.** It covers 99 to 101 % of the width and height of a 4:3 photo on all three lenses, with LOG on or off (LOG on 85 mm was not measured). Stock Pro video covers 75 % of the height.
+**For open gate, use Pro video.** It covers 99 to 101 % of the width and height of a 4:3 photo on the three rear lenses, with LOG on or off (LOG on 85 mm was not measured). Stock Pro video covers 75 % of the height. The front camera records open gate at 24, 25 and 30 fps; its share of a photo was not measured.
 
 **Only Pro.** Since 2026-12-26 17:00 Pro photo and Pro video are the only modes, see [Only Pro mode](#only-pro-mode). The row "Video, Frame set to Wide" above can no longer be opened. When another app asks the camera for a photo or video, vivo's normal modes still appear, because Pro cannot hand a picture back.
+
+**Front camera, own settings.** EV, shutter, ISO, focus, white balance, metering, LOG and flash are separate from the rear cameras and separate for photo and video. The front also has its own line under "Default video quality".
+
+**Flash.** It works with RAW. Every switch between photo and video or between front and rear turns it off. On the front camera the flash button switches [Flash mode](#front-camera): a light screen at full brightness, dark only in the strip with the status bar. On the rear in Pro photo it opens vivo's menu, or switches the steady light with one tap if "One-tap flash in photo mode" is on, see [One-tap flash](#one-tap-flash-in-photo-mode).
+
+**Sound in Pro video**, rear and front: the page "Audio" (Settings, Pro features) sets and locks the recording level, switches wind noise reduction off, and has an equalizer with five bands that lowers the total volume by itself. A change counts from the next recording. See [Audio page](#audio-page).
+
+**Switches of the mod** in Settings, Pro features: the page "Audio", red border while recording, one-tap flash in photo mode, optical and digital stabilisation separately, and seven processing steps in LOG ([list](#image-processing-switches-in-log)).
 
 **While any video records**, a red border runs around the picture on the screen. It is not in the video. Switch: Settings, Pro features, "Red border while recording" (on by default), see [Red border](#red-border-while-recording).
 
@@ -109,8 +134,13 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 
 - **Stabilisation switches:** "Optical stabilization" acts in Pro video only. "Digital stabilization" is vivo's own "Video stabilization" with a new name. On stock there is one switch for both, so optical is off whenever it is off. See [Stabilisation](#stabilisation-in-pro-video-2026-12-26).
 
+- **Audio page:** Pro video only. The equalizer lowers the total volume by up to 19 dB (all bands at +12), so strong boosts make a quiet recording. It keeps the EQ itself from adding clipping, but sound that is too loud without the equalizer stays too loud. More in [Audio page](#audio-page).
+
 ## Open work
 
+- [x] Page "Audio": locked level, wind noise reduction, equalizer with automatic total volume (goal 20), see [Audio page](#audio-page).
+- [ ] **Later (asked for on 2026-12-27):** a level that follows how loud the surroundings are. Not started. Stock has no automatic gain, see [Audio level in video](#audio-level-in-video-stock).
+- [ ] Audio page, not tested: real wind, loud sound, external microphones, the front camera against a front clip without equalizer. Small flaw: the text of the row "Audio" sits 22 pixels further right than the rows around it.
 - [ ] LOG at 4K60: avoid the dropped frames. Find out why the clips with stabilisation at 22:10 hardly dropped any. Not started.
 - [ ] On hold, Video mode is switched off: full-height open gate in Video "Wide". The next step would be to find which driver pipeline fails when video HDR is off. A smaller step: turn standard stabilisation off in Wide, which should raise the coverage from about 60 % to at most 86 % (2632 of 3072 rows). Untested idea: in `EisAddition.isBackNormalEisOn`, swap the string `pref_fish_eye_status` for `pref_video_film_format`.
 - [x] Green picture in low light at default resolution (reported by the user on 2026-12-26), see [Black level](#black-level).
@@ -130,6 +160,7 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 - [x] Red border while recording, with a switch (goal 13).
 - [x] Front camera in Pro photo and Pro video (goal 14), see [Front camera](#front-camera).
 - [ ] Front camera, not tested: daylight and bright highlights in LOG (the 2 stops of room are only calculated), 50 fps, 25 fps at 4K, a photo while recording, the phone held sideways, faces.
+- [ ] Front camera, small jobs: add the plain 12.5 MP case to `test_sort.c`, then remove `test_copy.py`. Measure how much of a photo the open gate video covers.
 - [ ] Front camera in LOG: black is 5 of 255 lower than on 35 mm (LUT off 19 against 24, LUT on 8 against 10).
 - [x] Open gate on the front camera, 24 to 30 fps (goal 15). 60 fps open gate is not possible, the sensor has no such mode.
 - [x] Separate default video quality for the front camera (goal 16).
@@ -148,11 +179,11 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 
 ### Files that are replaced
 
-28 files are covered by bind mounts, 30 with the version that is built but not installed yet. Nothing is written to the system or vendor partitions. The list with checksums is [targets.txt](targets.txt).
+31 files are covered by bind mounts, 30 of them since 2026-12-27, 03:17, the sound file since 04:43. Nothing is written to the system or vendor partitions. The list with checksums is [targets.txt](targets.txt).
 
 | File | Change | Made by |
 |---|---|---|
-| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, formats RAW+JPG and RAW, red border while recording, only Pro mode, front camera, flash off after a switch, one-tap flash | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Raw.java](app/src/x200ucameramod/Raw.java), [Border.java](app/src/x200ucameramod/Border.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java) |
+| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, formats RAW+JPG and RAW, red border while recording, only Pro mode, front camera with Flash mode and its own default video quality, flash off after a switch, one-tap flash, page "Audio" | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Raw.java](app/src/x200ucameramod/Raw.java), [Border.java](app/src/x200ucameramod/Border.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java), [Front.java](app/src/x200ucameramod/Front.java), [Flash.java](app/src/x200ucameramod/Flash.java) |
 | `libcamxofehwl.so`, `libcamxhwlipedriver.so`, `libeis_process.so` | Steps that can be switched off in LOG | [iq_patcher.py](driver/iq_patcher.py) |
 | `com.qti.sensormodule.*.bin` (5) | 14-bit modes made full 4:3, plus the added copies with normal gain limits | [sensor_43.py](driver/sensor_43.py), then [plain_modes.py](driver/plain_modes.py) |
 | `PD2454.json` | Pro photo and Pro video choose the added modes. High Resolution keeps the stock mode on all lenses. The front camera keeps vivo's 10-bit modes | [patch_selector.py](selector/patch_selector.py) |
@@ -165,10 +196,11 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 | `libvcf_configure.so` | 4080-wide video uses the 3840 pipeline, so photos while recording work. Pro photo on the front camera uses vivo's front stream map | [qsol_patcher.py](driver/qsol_patcher.py) |
 | `com.qti.tuned.pd2454_s5kjn1.bin` | Front camera: image tuning for LOG added | [fronttune_patcher.py](driver/fronttune_patcher.py) |
 | `com.qti.feature2.rtpostproc.sm8750.so`, and parts of `com.qti.chi.override.so`, `com.qti.feature2.gs.sm8750.so`, `com.qti.feature2.rtmcx.sm8750.so` | Front camera: vivo's LOG pipeline and its tuning also for a sensor without DCG | [frontlog_patcher.py](driver/frontlog_patcher.py) |
-| `libvivo.vaf.algo.loglut.so`, `liblog_lut.so` (not installed yet) | Front camera: the LOG curve is read at 1/4 of the RAW value | [loglut_patcher.py](driver/loglut_patcher.py) |
+| `libvivo.vaf.algo.loglut.so`, `liblog_lut.so` | Front camera: the LOG curve is read at 1/4 of the RAW value | [loglut_patcher.py](driver/loglut_patcher.py) |
 | `libvcf_features.so` | RAW photos from the front camera: unpacked for the DNG, 50 MP frames sorted into the normal colour pattern or summed to 12 bits | [driver/front/](driver/front/) |
 | `tuning_s5khp9sp_pdlib/vivohaf.so` | 85 mm autofocus tables extended to the added modes | [pdaf_patcher.py](driver/pdaf_patcher.py) |
 | `com.qti.chi.override.so`, `com.qti.chiusecaseselector.so` | 14-bit RAW output port, from the RAWR DCG guide | [dcg14/](dcg14/) |
+| `ID7_AC16_CameraPro.txt` (sound of Pro video) | Wind noise reduction, equalizer and total volume as set on the page "Audio". Made on the phone from its own file, no copy of it is in this repository | [audio.sh](driver/audio/audio.sh) |
 
 ### Sensor modes
 
@@ -295,7 +327,7 @@ If the camera was opened by another app for a photo or video (`isCaptureIntent`,
 
 ### Front camera
 
-In progress. The sensor is a Samsung S5KJN1. Its driver file (`com.qti.sensormodule.pd2454_s5kjn1.bin`) has these modes, all 10-bit RAW. There is no 12- or 14-bit mode and no DCG:
+Installed and tested on 2026-12-27 (goals 14 to 16 and 19). What is not tested is in [Open work](#open-work). The sensor is a Samsung S5KJN1. Its driver file (`com.qti.sensormodule.pd2454_s5kjn1.bin`) has these modes, all 10-bit RAW. There is no 12- or 14-bit mode and no DCG:
 
 | Mode | Size | Fastest |
 |---|---|---|
@@ -306,7 +338,7 @@ In progress. The sensor is a Samsung S5KJN1. Its driver file (`com.qti.sensormod
 | 4 | 3840x2160 | 60 fps |
 | 5, 6 | 2040x1536, 2040x1136 | 30 fps |
 
-So 4:3 video from the front is limited to 30 fps by the sensor. Vivo's rules already choose mode 1 for the front camera when the video is 4:3 (`"Type": "Ratio", "==1333"`), and mode 2 when it is 16:9.
+So 4:3 video from the front is limited to 30 fps by the sensor. Vivo's rules already choose mode 1 for the front camera when the video is 4:3 (`"Type": "Ratio", "==1333"`), and mode 2 when it is 16:9. With open gate all front video in Pro up to 30 fps is 4:3.
 
 [Front.java](app/src/x200ucameramod/Front.java), hooked in by [build.py](app/build.py):
 
@@ -317,14 +349,18 @@ So 4:3 video from the front is limited to 30 fps by the sensor. Vivo's rules alr
 | `SettingSharePreference` (read, write, remove) | stock keeps EV, shutter, ISO, focus, white balance, metering and LOG once per mode, for front and rear together. On the front camera they now go under a mode name of their own, `advanced_x200u_front` and `video_advanced_x200u_front`. Stock ignores these names. Flash, video resolution and frame rate were already separate for front and rear |
 | `SettingGroupsManager.onCameraFacingChange` | these settings are read again when the camera changes |
 | `circlegroup.a` (zoom bar) | the button, and a bar with the rear lenses while the front camera is in use |
-
 | `b2.D` (camera library) | the library drops every setting that is not in a list for the camera and mode. For the front camera that list has no entry for Pro, so EV, shutter and ISO never reached the driver. In Pro the front camera now gets the list of the rear cameras |
+| `SettingSupportManager.isSupportModuleForFacing` | the app stays on the front when it switches between Pro photo and Pro video |
+| `VivoCharacteristicsManager.getCameraIdInfo`, `CameraTypeZoomManager.getRealSupportCameraType` | the front camera always has the lens "Master" in Pro (crash at start and "Failed to open camera", see below) |
+| `ExposureCompensationCommand`, `SensitivityCommand` | 2 stops less exposure in LOG, see "LOG on the front" |
+| `getCurrentVideoQualityFpsDefaultKey`, `getVideoQualityFpsDefaultRelativeList`, `VideoAdvancedDefaultFpsQualityConfigurer` | the front's own default video quality |
+| `FlashPresenter` | the flash button switches Flash mode |
 
 Three things in the driver also had to change:
 
 1. **Stream map.** The driver has a list of internal streams per scene. For Pro photo (UI mode 16) `fitCameraSceneMode` in `libvcf_configure.so` always takes scene 0x600, whose streams belong to the wide, ultrawide and tele camera. On the front camera all of them are dropped, so the sensor had no output. The app gave up after 5 seconds ("open camera time out"). Now a front session takes scene 0x100, the same as vivo's front photo mode ([qsol_patcher.py](driver/qsol_patcher.py)). Rear sessions are unchanged.
 2. **Sensor mode.** `PD2454.json` asked for a 14-bit 4:3 mode. The front sensor has none and the driver then fell back to mode 0 (8160x6144 at 10 fps). Its frames do not fit the 12.5 MP buffer and the camera service crashed (`tombstone_02`, "grallocBufferSize 15728640 is less than TotalSize 62914560"). Now camera 1 uses `PHOTO` (mode 1, 4080x3072, 30 fps) in Pro photo and `4k60` (mode 4) in Pro video at 50 and 60 fps ([patch_selector.py](selector/patch_selector.py)). At 30 fps vivo's table already has a front rule.
-3. **RAW photos.** The first DNG held only zeros. The front sensor delivers packed 10-bit data (format 0x25), the DNG buffer is 16-bit (0x20), and vivo's `ImageBuffer::copyBuffer` in `libvcf_features.so` refuses to copy between the two ("imageFormat mismatch: 0x25 -> 0x20"). [copy.c](driver/front/copy.c) replaces that one call: it unpacks the data, and hands every other case to vivo's function. Built by [build.sh](driver/front/build.sh). [test_copy.py](driver/front/test_copy.py) runs it in an emulator: right values at 4080 and 8160 pixels width, nothing written past the end of a row or the picture.
+3. **RAW photos.** The first DNG held only zeros. The front sensor delivers packed 10-bit data (format 0x25), the DNG buffer is 16-bit (0x20), and vivo's `ImageBuffer::copyBuffer` in `libvcf_features.so` refuses to copy between the two ("imageFormat mismatch: 0x25 -> 0x20"). [copy.c](driver/front/copy.c) replaces that one call: it unpacks the data (today it also sums or sorts 50 MP frames, see below), and hands every other case to vivo's function. Built by [build.sh](driver/front/build.sh). The first version was checked in an emulator with [test_copy.py](driver/front/test_copy.py): right values at 4080 and 8160 pixels width, nothing written past the end of a row or the picture. That script is outdated: with the installed library it stops with an error (tried on 2026-12-27 04:32). Use [test_sort.py](driver/front/test_sort.py), which does not cover the plain unpacking; that is only checked by real photos.
 
 **RAW with as many bits as possible.** The sensor only sends 10 bits. In its 50 MP mode the colours come in groups of 2x2 pixels of the same colour (quad Bayer). Summing each group in one shot gives real 12-bit values at 12.5 MP. Measured on the same scene, noise in the dark in 10-bit codes:
 
@@ -558,18 +594,37 @@ The format menu in Pro photo has three entries: RAW+JPG, RAW and JPG. Code: [Raw
 [Border.java](app/src/x200ucameramod/Border.java), hooks in [build.py](app/build.py). The class that draws the grid lines (`CameraPreviewCover`, `com.android.camera.ui.commonui.coverui.f` in `classes3.dex`) hears every camera state in every mode (`onModuleStateChange`) and every change of the preview's place (`M(Rect)`). At the start of a recording the mod adds a transparent view with a 4 dp (9 pixel) red frame to the same container (`camera_cover_layout`), below the focus frame and all buttons, and puts it on the preview area the app reports.
 
 - Shown in the states Recording, RecordingResume, RecordingCapturing (a photo while recording) and HitchcockRecording. Hidden in every other state, also while a recording is paused.
-- The switch "Red border while recording" is on the Pro features page under "Audio level", saved as `border` in `x200u_camera_mod_iq.xml`, on by default. "Restore defaults" turns it on.
+- The switch "Red border while recording" is on the Pro features page under the row "Audio" (until 2026-12-27 04:43 directly under "Audio level"), saved as `border` in `x200u_camera_mod_iq.xml`, on by default. "Restore defaults" turns it on.
 - The border is only on the screen, the recorder never sees it.
 
-### Audio level in video (stock, not changed by the mod)
+### Audio level in video (stock)
 
-Read on 2026-12-27 from the app, the phone's files and `dumpsys media.audio_flinger`. Nothing was changed and no test recording was made.
+Read on 2026-12-27 from the app, the phone's files and `dumpsys media.audio_flinger`. This is how the phone works without the mod. What the mod changes is in [Audio page](#audio-page).
 
 - **The app does not adjust the level by itself.** It records from the normal microphone source with two channels (`o8/i.java`). In Pro video it sends the position of the "Audio level" bar, 0 to 100, as `CameraRecordGain` (`AudioLevelAddition`) when recording starts and when the bar is moved. The bar only measures (RMS) for display. The last four Pro recordings sent 100.
 - **The processing is in `audioserver`:** NXP LVACFS (`libvivoozo_new.so`, `lib_lvacfs.so`), one text file per mode in `/vendor/etc/lvacfs_params/4mic/`. Pro video uses `ID7_AC16_CameraPro.txt` (seen in the log as `nxplvfs_record_type=7`). By the app's code normal video uses 2 or 3 (rear, noise reduction off or on) and 0 or 1 (front).
 - **No automatic gain (AGC) in these files.** The input gain is fixed. A compressor lowers loud sound: main band (from 80 Hz) 1:1 up to -18 dB, then about 3.7:1, plus a fixed 15 dB; after it an output compressor, 1:1 up to -12 dB, then 6:1, and limiters at -1 and 0 dB. The dynamics are the same in all six camera files.
 - Wind noise reduction is on in all six, voice noise reduction only in 1 and 3. In normal video, zoom narrows the pickup from 1.5x. In Pro video zoom has no effect on the sound.
-- Not known: whether `CameraRecordGain` acts before or after the compressor, and how many dB each step is. It is applied by `RecordBufferConverter::setRecordVolume` in `audioserver`.
+- Not known: whether `CameraRecordGain` acts before or after the compressor, and how many dB each step is (one rough measurement: level 48 was about 20 dB quieter than 100, in room noise that was not quite steady). It is applied by `RecordBufferConverter::setRecordVolume` in `audioserver`.
+
+### Audio page
+
+Goal 20, built and tested on 2026-12-27. A row "Audio" on the Pro features page, below "Audio level", opens a page drawn by the mod ([AudioPage.java](app/src/x200ucameramod/AudioPage.java), values in [Audio.java](app/src/x200ucameramod/Audio.java)). Only Pro video is affected, on the rear and the front camera.
+
+- **Level.** "Recording level" is the same 0 to 100 as the bar in the viewfinder. With "Lock audio level" on, the app always sends this level when a recording starts, and the bar shows it but does not move.
+- **Wind noise reduction** can be switched off.
+- **Equalizer**, five bands of up to 12 dB up or down: bass (shelf, below 200 Hz), 500 Hz, 1.2 kHz, 3 kHz, treble (shelf, above 6 kHz). The page draws the combined curve. The total volume goes down by the highest point of that curve, rounded up to whole dB, so no frequency gets louder than without the equalizer.
+- Stored in `x200u_camera_mod_iq.xml` (`audioLock`, `audioLevel`, `wind`, `eqOn`, `eq`). "Restore defaults" sets everything back to stock.
+
+**No extra processing in the app.** vivo's recording software (NXP LVACFS in `audioserver`) already runs an equalizer with ten bands in every recording. The mod only fills the bands that vivo leaves unused (0, 5, 7, 8, 9); vivo's own five stay as they are.
+
+**How a setting gets there.** The app may not write to `/vendor`. It writes the values to its own `files/x200u_audio/params`. `audio.sh watch`, started by `mount.sh` as root, sleeps until that file changes (`inotifyd`, no polling), then puts the values into `/data/adb/x200u-camera-mod/audio/ID7.txt`, which is mounted over the phone's file. It only accepts the listed names with whole numbers.
+
+**When the phone reads the file.** Only when the recording mode changes, not at every recording. So after a change the app sends `nxplvfs_record_type=4` and then `-1`; the next recording sends 7 (Pro video) itself and the file is read again. The app also does this once after each start.
+
+**Units in the file (measured):** band gain 1/512 dB; `QFactor` = 200 x Q for the middle bands; the shelves are first-order filters with the pole at the given frequency (so the mod shifts it by half the gain); `OutputGain` 1 dB, stock 16, after the equalizer and before the compressor.
+
+**Known limits:** after `mount.sh off` the phone keeps the last values until another recording mode is used or it restarts. If the camera app's data is cleared, the watcher stops until `mount.sh on audio` is run again.
 
 ### Flash off after every switch
 
@@ -642,10 +697,12 @@ $K driver/frontlog_patcher.py override|gs|rtpp|rtmcx <in> <out>   # LOG pipeline
 $K driver/loglut_patcher.py driver/work/loglut driver/work/loglut/out   # then copy both files to driver/stage
 $U driver/test_loglut.py driver/work/loglut/liblog_lut.so driver/work/loglut/out/liblog_lut.so driver/work/loglut/Log_LUT.txt   # the table loop, stock against patched
 bash app/build.sh                                                # rebuild the app, about 1 minute
-bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also copies the app
+bash deploy.sh          # copy driver files, audio.sh, mount.sh and targets.txt to the phone; "deploy.sh app" also copies the app
 ```
 
 `deploy.sh` does not mount, but it stops the camera app, so do not run it during a test. Run `mount.sh on` afterwards. To remove a file from `targets.txt`, run `mount.sh off driver` first, while the old list is still on the phone.
+
+**Sound tests.** The app writes `files/x200u_audio/params` again at each start, so change the values in `shared_prefs/x200u_camera_mod_iq.xml` while the app is closed, or on the page. Compare clips only with a clip without equalizer from the same minutes, because the room noise changes. The measuring scripts (noise spectrum, CPU time) were temporary and are not in this folder.
 
 | Script | Use |
 |---|---|
@@ -683,6 +740,39 @@ bash deploy.sh          # copy driver files to the phone; "deploy.sh app" also c
 `hr.sh` also has `res def` and `res hr` (switch the resolution and check with the sensor mode that it took), `wbset` and `wbset auto` (fixed white balance and back) and `lens 14`, `35` or `85`.
 
 ## Test results
+
+### Audio page, 2026-12-27, 04:43 to 05:12
+
+Pro video 4K60 with LOG on, rear camera (lens not noted) unless stated, about 5 to 13 s per clip, room noise at night. Sound measured as the noise spectrum compared with clips without equalizer. From about 05:06 the room was louder (up to 10 dB at 3.5 to 5 kHz, with stock settings too), so later clips were compared with each other.
+
+**Performance of the equalizer** (CPU time of all threads of `audioserver` over 10 s while recording, percent of one of the 8 cores; app 93ec3366):
+
+| Equalizer | CPU | Frames with a gap over 25 ms |
+|---|---|---|
+| off, 3 clips | 10.88, 10.79, 10.80 (mean 10.82) | 2, 0, 0 of about 780 |
+| on, +12 -12 +12 -12 +12, 3 clips | 11.13, 10.85, 11.48 (mean 11.15) | 0, 0, 2 |
+| on, all +12 | 11.27 | 1 |
+| on, +6 +4 0 +3 +5 | 11.32 | 0 |
+
+So it costs about 0.3 % of one core. Dropped frames show no difference: at most 2 per clip with and without it. In 8 more clips (4 off, 4 on, about 650 frames each) there was no gap. In 9 clips with a single band raised or lowered, 2 had one gap of 33 ms. A first CPU measurement was wrong (32-bit overflow in the phone's shell) and is not used. The watcher used 0.03 s of CPU in 25 minutes, plus about 0.1 s for each change.
+
+| Test | Result |
+|---|---|
+| Curve on the page against recordings, 30 Hz to 5 kHz | mean error (rms) 0.5 to 0.6 dB for +12 -12 +12 -12 +12 (3 clips), 0.4 for all +12 (total volume -19 dB), 0.7 for +6 +4 0 +3 +5 |
+| The same above 5 kHz | up to 6 dB less reduction than calculated at 7 and 9 kHz. The room noise is very weak there; probably noise added after the equalizer |
+| Equalizer on with all bands at 0 | same as stock (within 1 dB) |
+| Change on the page, next recording in the same session | used at once (equalizer on, then flat) |
+| Lock at 48, then drag the bar, before and during a recording | bar stays, 48 is sent |
+| Unlock, drag the bar | moves again (48 to 70) |
+| Front camera, bass +12, 3 kHz -7 | the phone uses the same mode 7. Total volume and curve roughly as on the page; only one clip, without a front clip to compare with |
+| Wind noise reduction off | the phone's file changes. No clear difference in still air (one of 4 clips had 3 to 4 dB more at 200 Hz) |
+| "Restore defaults" | all audio settings back, sound file identical to stock |
+| `mount.sh off audio`, then `on` for everything | stock file back and watcher gone; then 31 of 31 files and 1 watcher |
+| Crashes | none, newest crash record still `tombstone_04` |
+
+Failed on the way: the first version assumed QFactor = 100 x Q and normal second-order shelves, which made the middle bands twice as wide as drawn (up to 8 dB off). The black parts of the switches were grey until `setNightMode(0)`.
+
+Not tested: real wind; loud sound (that the equalizer cannot clip is calculated from the curve, not recorded); headset, Bluetooth and USB microphones; the page in landscape.
 
 ### Front camera, 2026-12-27, 03:30 to 04:12
 
@@ -1200,8 +1290,12 @@ The first column comes from other clips with the same settings than the last two
 
 Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 
-- **2026-12-27 04:20 to 04:28** Looked up how the audio level works in video (question from the user): fixed gain, compressor and limiter, no automatic gain. Only read, nothing changed on the phone. See [Audio level in video](#audio-level-in-video-stock-not-changed-by-the-mod).
-- **2026-12-27 04:16 to 04:30** Flash mode: the white now covers the top bar too and starts 8 pixels below the status bar, and the area around the picture is grey 216 instead of white 255 (goal 19). Two faults of the first builds fixed (light strip over the lens and a dark menu while a menu was open). App 1e7ac3b3 installed, results in [Flash mode with a light top bar](#flash-mode-with-a-light-top-bar-2026-12-27-0420-to-0427). The user had taken 5 photos and 2 videos between 04:12 and 04:14 and turned one-tap flash on; those stay. My 2 test files deleted (17,543 files as before), settings put back from `/data/adb/x200u-camera-mod/debug/prefs_0420`, the older copy `prefs_0317` deleted, `stay_on_while_plugged_in` back to 0. Not committed.
+- **2026-12-27 05:14 to 05:14** Checked this log at the question of the user; it was not fully up to date. Corrected: "What works" and "Limits" had nothing about the Audio page, the position of the red border switch was old, two history entries stood above the first line of this section, the time at the top was ahead of the clock, and some audio results were worded more surely than measured. On the phone only read: 31 of 31 files mounted, app 2d8dcba0. Nothing committed since 81526e9.
+- **2026-12-27 04:43 to 05:13** Page "Audio" (goal 20) built, installed and tested, all numbers in [Audio page, 2026-12-27](#audio-page-2026-12-27-0443-to-0512). Builds on the way: c416a895, dfc0bb9d (header like the app's pages), one with the right switch colours, 93ec3366 (real filter shapes), 2d8dcba0 (writes the sound file again at each app start, installed 05:05). New part `audio` in `mount.sh`, 31 files. All test clips deleted (17,543 files in the camera folder as before), camera settings put back from the copy of 04:34, that copy and my temporary files deleted.
+- **2026-12-27 04:30 to 04:43** Found out how the sound file is read and what its numbers mean, with test clips in Pro video. Playing a test signal into the recording software did not work, so room noise was used. A patched `libvivoozo_new.so` that forces a new start of the software was mounted for a short time, then dropped because a change of the recording mode does the same. `audioserver` was restarted for this. Stock library back since then (7f47bee7).
+- **2026-12-27 04:32** Checked this whole log at the question of the user, nothing changed on the phone. It was not up to date. Corrected: "What works" had no front camera, no Flash mode, no one-tap flash and none of the switches; the file list still said that two files were not installed; the front camera section still said "In progress", its table was broken and some hooks were missing; `test_copy.py` no longer runs; the app settings at the end were from 2026-12-26.
+- **2026-12-27 04:20 to 04:28** Looked up how the audio level works in video (question from the user): fixed gain, compressor and limiter, no automatic gain. Only read, nothing changed on the phone. See [Audio level in video](#audio-level-in-video-stock).
+- **2026-12-27 04:16 to 04:30** Flash mode: the white now covers the top bar too and starts 8 pixels below the status bar, and the area around the picture is grey 216 instead of white 255 (goal 19). Two faults of the first builds fixed (light strip over the lens and a dark menu while a menu was open). App 1e7ac3b3 installed, results in [Flash mode with a light top bar](#flash-mode-with-a-light-top-bar-2026-12-27-0420-to-0427). The user had taken 5 photos and 2 videos between 04:12 and 04:14 and turned one-tap flash on; those stay. My 2 test files deleted (17,543 files as before), settings put back from `/data/adb/x200u-camera-mod/debug/prefs_0420`, the older copy `prefs_0317` deleted, `stay_on_while_plugged_in` back to 0. Committed at 04:30 (81526e9).
 - **2026-12-27 03:46 to 04:12** Rest of the tests, all numbers in [Front camera, 2026-12-27](#front-camera-2026-12-27-0330-to-0412). Two more faults fixed: Flash mode lost full brightness after leaving the app and coming back (app 74846501), and the lens bar of the front camera sat 22 pixels lower than the rear one (app 8ce64113, installed 04:03). Corrected here: turning the flash on with a manual ISO sets ISO to automatic, on stock too; the log said that the flash stays off. Cleaned up: 23 test files deleted (17,536 files in the camera folder, as before), camera settings restored from `prefs_0317`, driver logs and temporary files deleted, logging off, stay-awake back to 0. The screen timeout was changed from 60 s to "never" by MacroDroid during the tests, not by the mod or the tests; left as it is.
 - **2026-12-27 03:37 to 03:46** **One-tap flash works** on the rear in photo mode: setting off = vivo's menu (Auto, Turn on, Always on, Off); on = one tap switches Always on and Off (driver: flash mode TORCH, state FIRED). On the front one tap switches the white screen. **Flash off after a switch** also right on the rear: photo to video and back, rear to front, front to rear (6 of 6 switches so far). EV is separate (front 0, rear -0.7). Front RAW photo with the white screen on: DNG 4080x3072, black 64, white 1023, saved, no crash. **Front LOG recording works**, open gate 30 fps: HEVC Main 10, 4080x3072, 124 frames, longest gap 33.4 ms, full range, bt709 tags as in the rear LOG clips, all four values of the two lowest bits equally often (25 % each, so real 10 bits), LUT not in the file, red border shown.
   Fault found: "Failed to open camera" showed for about 2 s after each front clip (also in the old test at 23:49, not noticed then) and after rear to front. Harmless, but wrong. Cause, from the app's own log (`/data/bbklog/camap_log`): `CameraTypeZoomManager.getRealSupportCameraType` has no list for the front camera in Pro, so the app refuses every zoom value (`not this cameraType key = pref_zoom_value`). Fix: `Front.lenses()` returns "Master". Installed 03:44 (app b363203a), message gone after a clip.
@@ -1291,4 +1385,4 @@ Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 - **about 03:00** Ported the 4:3 14-bit DCG patches from the RAWR guide to this build. Gave the mod its first name.
 - **about 02:00** Open gate video.
 
-App settings as the user has them (2026-12-26 20:05, put back after the work): Pro photo, RAW (only the DNG, chosen by the user after 19:52), default resolution, 0.6x, auto ISO and shutter, auto white balance, EV -0.7, spot metering, flash off. Pro video: 0.6x, 4K60, LOG on. LOG switches: all seven off (saved value 1111111). The settings from before all testing are in `bitdepth/prefs-before.xml`.
+App settings as the user has them (read from the copy of 2026-12-27 04:20, put back at 04:27). The app opens on the front camera in Pro photo. Pro photo: RAW (only the DNG), default resolution, automatic ISO, shutter and white balance, EV -0.7 on the rear and 0 on the front, flash off, one-tap flash on. Pro video: LOG and LUT on for front and rear, automatic ISO and shutter, EV 0, default quality 4K 60 fps on the rear and 4K 30 fps on the front. LOG switches: all processing steps off except noise reduction within a frame (saved value 1011111). Optical stabilisation on, digital off. Sound of the shutter off. The settings from before all testing are in `bitdepth/prefs-before.xml`.

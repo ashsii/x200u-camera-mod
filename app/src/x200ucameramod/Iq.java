@@ -31,7 +31,7 @@ import java.util.Set;
  */
 public final class Iq {
     private static final String TAG = "x200u-camera-mod", PROP = "debug.x200u-camera-mod.iq", RAW50 = "debug.x200u-camera-mod.raw50", FRONT = "debug.x200u-camera-mod.front", FRONTLOG = "debug.x200u-camera-mod.frontlog", KEY = "x200u_camera_mod_iq_", STOCK = "0000000";
-    private static final int TITLE = 3, SWITCH = 8, DISTORTION = 6, OPTICAL = 7, BORDER = 8, ONE_TAP = 9;
+    private static final int TITLE = 3, PAGE = 6, SWITCH = 8, DISTORTION = 6, OPTICAL = 7, BORDER = 8, ONE_TAP = 9;
     private static final String EIS = "pref_video_advanced_eis", AUDIO_LEVEL = "pref_audio_level_key";
     private static final String[][] ROWS = {
         {"RAW noise filter", "First noise filter, before the LOG curve"},
@@ -95,7 +95,7 @@ public final class Iq {
         try { String id = id(m); if (id == null || !id.equals(photo)) { flag(RAW50, false); flag(FRONT, false); }       // raw50 ran before this if it is Pro photo
             pro = "video_advanced".equals(id); log = pro && "1".equals(m.getSettingValueFromKey("pref_video_advanced_log_mode")); }
         catch (Throwable t) { Log.w(TAG, "iq session", t); }
-        manager = new WeakReference<>(m); proSession = pro; logSession = log; flag(FRONTLOG, Front.session(log)); changed = opticalChanged = false;
+        manager = new WeakReference<>(m); proSession = pro; logSession = log; flag(FRONTLOG, Front.session(log)); changed = opticalChanged = false; Audio.session(pro);
         if (log) write(off()); else idle();
     }
 
@@ -112,7 +112,7 @@ public final class Iq {
 
     /** No Pro video LOG session: distortion correction back to stock. */
     public static void idle() { write(off().substring(0, DISTORTION) + '0'); }
-    public static void pause(boolean paused) { if (paused) idle(); }
+    public static void pause(boolean paused) { if (paused) { idle(); AudioPage.close(); } }
 
     private static boolean digital(ISettingManager m) {
         try { return m != null && Boolean.TRUE.equals(m.getSettingValueFromKey(EIS, Boolean.class)); }
@@ -129,7 +129,7 @@ public final class Iq {
         try { store().edit().putString("optical", on ? "1" : "0").apply(); opticalChanged = true; } catch (Throwable t) { Log.w(TAG, "optical save", t); }
     }
 
-    private static ISettingManager manager() { return manager == null ? null : manager.get(); }
+    static ISettingManager manager() { return manager == null ? null : manager.get(); }
     static String module() { ISettingManager m = manager(); return m == null ? null : id(m); }
 
     /** The other stabilization switch may have changed too: redraw the page after the tapped switch has finished moving. */
@@ -145,7 +145,7 @@ public final class Iq {
         if (digital(m)) saveOptical(true); // the app refuses changes while the camera restarts
     }
 
-    /** Adds the switches on the Pro settings page: the border and the one-tap flash below "Audio level", optical above the app's own (now digital) one, the LOG steps below "Video effects". */
+    /** Adds the switches on the Pro settings page: the page "Audio", the border and the one-tap flash below "Audio level", optical above the app's own (now digital) one, the LOG steps below "Video effects". */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void rows(List list) {
         try {
@@ -162,6 +162,7 @@ public final class Iq {
                 if (p != null && AUDIO_LEVEL.equals(p.getKey())) at = i + 1;
             }
             if (at == 0) at = list.size();
+            b0 audio = new b0(null, PAGE, Audio.TITLE); audio.O(new ArrayList<>()); list.add(at++, audio);   // Audio.click opens it
             list.add(at, new b0(new Row(BORDER), SWITCH, "default_scope")); list.add(at + 1, new b0(new Row(ONE_TAP), SWITCH, "default_scope"));
             list.add(new b0(null, TITLE, "LOG image processing"));
             for (int i = 0; i < OPTICAL; i++) list.add(new b0(new Row(i), SWITCH, "default_scope"));
@@ -183,7 +184,7 @@ public final class Iq {
     }
 
     /** "Restore defaults" in the camera settings. */
-    public static void reset() { save(STOCK); saveOptical(true); Raw.reset(); Border.save(true); Flash.reset(); }
+    public static void reset() { save(STOCK); saveOptical(true); Raw.reset(); Border.save(true); Flash.reset(); Audio.reset(); }
 
     private static void save(String s) {
         changed |= !s.equals(off()); off = s;

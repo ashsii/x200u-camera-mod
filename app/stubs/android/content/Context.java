@@ -1,1 +1,1 @@
-package android.content; public abstract class Context { public abstract SharedPreferences getSharedPreferences(String n, int m); public android.content.res.Resources getResources(){return null;} }
+package android.content; public abstract class Context { public abstract SharedPreferences getSharedPreferences(String n, int m); public java.io.File getFilesDir(){return null;} public Object getSystemService(String n){return null;} public android.content.res.Resources getResources(){return null;} }
