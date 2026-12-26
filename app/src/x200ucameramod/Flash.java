@@ -21,13 +21,12 @@ import android.widget.RelativeLayout;
 import com.android.camera.setting.api.CameraPreference;
 import com.android.camera.setting.api.ISettingManager;
 import com.android.camera.setting.preference.ListPreference;
-import com.android.camera.utils.SizeUtil;
 import java.lang.ref.WeakReference;
 import java.util.List;
 
 /**
- * x200u-camera-mod: Flash mode of the front camera in Pro photo and Pro video. The screen is the lamp: white around the picture, see-through white over it,
- * and full brightness. The app's top bar stays dark, because a screen protector leads light from there into the lens.
+ * x200u-camera-mod: Flash mode of the front camera in Pro photo and Pro video. The screen is the lamp: see-through white over the picture, the same tone
+ * around it, and full brightness. Only the strip with Android's status bar stays dark, because a screen protector leads light from there into the lens.
  * The app's flash button switches it. The app's own front flash is not used.
  * The white layer lies under all controls. The controls are drawn with light and dark swapped, colours stay as they are.
  *
@@ -35,9 +34,10 @@ import java.util.List;
  * A switch on the Pro features page decides what the flash button does in Pro photo on the rear cameras: the app's menu, or always on / off with one tap (oneTap()).
  */
 public final class Flash {
-    private static final String TAG = "x200u-camera-mod", NAME = "x200u-camera-mod flash", ONE_TAP = "one_tap_flash", UI = "commonui_layout", SIDE = "top_side_layout";
-    private static final String[] DARK = {"zoom_layout", "middle_bar", "shutter_button", "shutter_button_signature", "advanced_switch_mode", SIDE, "manual_3a_root"};
-    private static final int WHITE = 0xffffffff, OVER_PICTURE = 0xbfffffff, YELLOW = 0xffffd663, ICON_ON = 0x7f0811df, ICON_OFF = 0x7f0811dc, HARDWARE = 2, NONE = 0;
+    private static final String TAG = "x200u-camera-mod", NAME = "x200u-camera-mod flash", STRIP = "x200u-camera-mod strip", ONE_TAP = "one_tap_flash", UI = "commonui_layout", MENU = "camera_top_1_5";
+    private static final String[] DARK = {"zoom_layout", "middle_bar", "shutter_button", "shutter_button_signature", "advanced_switch_mode", "top_side_layout", "manual_3a_root",
+        "camera_topBar_root", MENU, "video_time_indicator_advanced", "audio_level_view"};
+    private static final int AROUND = 0xffd8d8d8, OVER_PICTURE = 0xbfffffff, YELLOW = 0xffffd663, ICON_ON = 0x7f0811df, ICON_OFF = 0x7f0811dc, HARDWARE = 2, NONE = 0;
     /** Swaps light and dark and turns the hue back, so red stays red and yellow becomes a dark yellow. */
     private static final float[] SWAP = {.574f, -1.43f, -.144f, 0, 255, -.426f, -.43f, -.144f, 0, 255, -.426f, -1.43f, .856f, 0, 255, 0, 0, 0, 1, 0};
     private static Paint swap;
@@ -91,16 +91,21 @@ public final class Flash {
 
     private static final class White extends View {
         private final Paint p = new Paint(0);
-        private final int bar = SizeUtil.getPreviewArea(0).top;        // lower edge of the top bar, where a 4:3 picture starts
-        White(Context c) { super(c); }
+        private final int bar;
+        White(Context c) { super(c); bar = bar(this); }
         @Override protected void onDraw(Canvas c) {
             int w = getWidth(), h = getHeight(), top = bar, end = bar;
             if (picture != null) { top = Math.max(bar, picture.top); end = Math.max(top, Math.min(h, picture.bottom)); }
-            p.setColor(WHITE); c.drawRect(0, bar, w, top, p); c.drawRect(0, end, w, h, p);
+            p.setColor(AROUND); c.drawRect(0, bar, w, top, p); c.drawRect(0, end, w, h, p);
             p.setColor(OVER_PICTURE); c.drawRect(0, top, w, end, p);
         }
     }
 
+    /** Where the white starts: a few pixels below the status bar and the lens. */
+    private static int bar(View v) {
+        int i = v.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return (i != 0 ? v.getResources().getDimensionPixelSize(i) : 92) + 8;
+    }
     private static int id(View v, String name) { return v.getResources().getIdentifier(name, "id", "com.android.camera"); }
 
     /** Shows or hides the white screen. v: any view of the camera's window. Main thread. */
@@ -112,12 +117,18 @@ public final class Flash {
             if (white == null) {
                 if (!want) return;
                 white = new White(ui.getContext()); white.setTag(NAME); ui.addView(white, 0, new RelativeLayout.LayoutParams(-1, -1));
+                View strip = new View(ui.getContext()); strip.setTag(STRIP); strip.setBackgroundColor(0xff000000);   // the top bar gets a background while a menu is open
+                ui.addView(strip, -1, new RelativeLayout.LayoutParams(-1, bar(ui)));
+                int menu = id(v, MENU);                                 // the app creates it when it is opened for the first time
+                ui.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                    View m = on() ? root.findViewById(menu) : null;
+                    if (m != null && m.getLayerType() != HARDWARE) m.setLayerType(HARDWARE, swap);
+                });
             } else if (!want && white.getVisibility() != View.VISIBLE) return;
             white.setVisibility(want ? View.VISIBLE : View.GONE); white.invalidate();
+            ui.findViewWithTag(STRIP).setVisibility(want ? View.VISIBLE : View.GONE);
             if (swap == null) { swap = new Paint(0); swap.setColorFilter(new ColorMatrixColorFilter(SWAP)); }
             for (String s : DARK) { View d = root.findViewById(id(v, s)); if (d != null) d.setLayerType(want ? HARDWARE : NONE, want ? swap : null); }
-            View side = root.findViewById(id(v, SIDE));                 // its first button is half in the top bar
-            if (side != null) side.setTranslationY(want ? 24 * v.getResources().getDisplayMetrics().density : 0);
             light(ui.getContext(), want);
         } catch (Throwable t) { Log.w(TAG, "flash", t); }
     }

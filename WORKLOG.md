@@ -2,8 +2,8 @@
 
 A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
 
-**Last updated:** 2026-12-27 04:12 AEDT
-**State:** installed and tested on the phone: all 30 files, app 8ce64113 (80 hooks, since 04:03), `com.qti.chi.override.so` 91bedd96 (since 03:34). **The front camera is complete** (goals 14 to 18): button in the zoom bar, Pro photo in RAW, RAW+JPG and JPG, Pro video with and without LOG, open gate at 24, 25 and 30 fps, 16:9 at 60 fps, Flash mode, its own exposure settings for photo and video, its own default video quality, flash off after every switch, one-tap flash on the rear. Two crashes were found and fixed on the way, see [Front camera](#front-camera). Results: [Front camera, 2026-12-27](#front-camera-2026-12-27-0330-to-0412). Not tested: daylight, highlights in LOG, hand-held, 50 fps, the phone held sideways. Front RAW is 12-bit at 12.5 MP up to ISO 500 and 10-bit above, or 50 MP 10-bit in High Resolution, always from one shot. The rear cameras were checked again after the driver changes for the front. Logging is off. **A red border shows around the picture while a video records, with a switch on the Pro features page** (goal 13), installed and tested. **Pro photo has the formats RAW+JPG, RAW (only the DNG) and JPG** (goal 12), installed and tested on 14, 35 and 85 mm. **The green picture in low light in Pro photo is fixed** on 14 and 35 mm (wrong black level, see [Black level](#black-level)). The colours now follow High Resolution. In the darkest parts at 1/1000 s some blue is left. **Still open: Pro video with LOG off on 35 mm is green in low light**, a related fault. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. Not tested: hand-held High Resolution photos.
+**Last updated:** 2026-12-27 04:30 AEDT
+**State:** installed and tested on the phone: all 30 files, app 1e7ac3b3 (80 hooks, since 04:25; the new part is the look of Flash mode, goal 19), `com.qti.chi.override.so` 91bedd96 (since 03:34). **The front camera is complete** (goals 14 to 18): button in the zoom bar, Pro photo in RAW, RAW+JPG and JPG, Pro video with and without LOG, open gate at 24, 25 and 30 fps, 16:9 at 60 fps, Flash mode, its own exposure settings for photo and video, its own default video quality, flash off after every switch, one-tap flash on the rear. Two crashes were found and fixed on the way, see [Front camera](#front-camera). Results: [Front camera, 2026-12-27](#front-camera-2026-12-27-0330-to-0412). Not tested: daylight, highlights in LOG, hand-held, 50 fps, the phone held sideways. Front RAW is 12-bit at 12.5 MP up to ISO 500 and 10-bit above, or 50 MP 10-bit in High Resolution, always from one shot. The rear cameras were checked again after the driver changes for the front. Logging is off. **A red border shows around the picture while a video records, with a switch on the Pro features page** (goal 13), installed and tested. **Pro photo has the formats RAW+JPG, RAW (only the DNG) and JPG** (goal 12), installed and tested on 14, 35 and 85 mm. **The green picture in low light in Pro photo is fixed** on 14 and 35 mm (wrong black level, see [Black level](#black-level)). The colours now follow High Resolution. In the darkest parts at 1/1000 s some blue is left. **Still open: Pro video with LOG off on 35 mm is green in low light**, a related fault. **High Resolution RAW in Pro photo takes one single 50 MP shot at every ISO on 14, 35 and 85 mm, 10-bit. The merge of two shots is removed** (goal 8). High Resolution off gives one 14-bit 12.5 MP shot. Only Pro photo and Pro video are left, the mode bar is hidden. Pro runs in 14-bit 4:3 on all three rear lenses, photo and video up to 60 fps. The flash works with RAW. Settings, Pro features has seven switches for the processing in LOG and separate switches for optical and digital stabilisation. Not tested: hand-held High Resolution photos.
 
 ## Contents
 
@@ -35,11 +35,12 @@ What the user asked for, in order:
 11. The mod, its folder and all internal names are x200u-camera-mod (asked on 2026-12-26, 17:36).
 12. In Pro photo the old format "RAW", which saves a DNG and a JPG, is called **RAW+JPG**. A new format **RAW** saves only the DNG (asked on 2026-12-26, about 19:00).
 13. A red border around the view while any video is recording, with a setting to turn it on or off (asked on 2026-12-26, about 20:00).
-14. A front camera mode (asked on 2026-12-26, about 21:50): a button in the zoom bar, left of 14 mm (0.6x). It works with LOG video, and with RAW photos with as many bits as possible. In photo and video it has a Flash mode that turns the screen white (off again after every switch, see goal 17), with a white layer over the preview, but not the bar at the top, because the screen protector would lead that light into the lens. The front camera keeps its own exposure settings (EV, shutter, ISO, flash and so on), separate from the rear cameras and separate for photo and video.
+14. A front camera mode (asked on 2026-12-26, about 21:50): a button in the zoom bar, left of 14 mm (0.6x). It works with LOG video, and with RAW photos with as many bits as possible. In photo and video it has a Flash mode that turns the screen white (off again after every switch, see goal 17), with a white layer over the preview, but not the bar at the top, because the screen protector would lead that light into the lens (changed by goal 19: only the strip with the status bar stays dark). The front camera keeps its own exposure settings (EV, shutter, ISO, flash and so on), separate from the rear cameras and separate for photo and video.
 15. Open gate (full 4:3) video on the front camera too (asked on 2026-12-27, 00:07). The front sensor reads 4:3 (4080x3072) at up to 30 fps; at 50 and 60 fps it only offers 16:9 (3840x2160). The user agreed to 30 fps for now (02:48).
 16. A separate setting for the front camera under "Default video quality" (asked on 2026-12-27, 02:48).
 17. The flash goes back to off at every switch between photo and video and between front and rear (asked on 2026-12-27, after 03:05).
 18. A setting for photo mode: a tap on the flash button either opens vivo's menu with the flash options, or switches between "always on" and off with one tap (asked with goal 17).
+19. In Flash mode the white also covers the app's top bar and starts a few pixels below Android's status bar. The area below the picture is darker, about as bright as the picture under its white layer (asked on 2026-12-27, about 04:16).
 
 DCG (dual conversion gain) means the sensor reads each pixel at two gains and merges them. The result has 14 bits instead of 10, which adds four stops of highlight range.
 
@@ -134,6 +135,7 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 - [x] Separate default video quality for the front camera (goal 16).
 - [x] Flash back to off when switching mode or camera (goal 17).
 - [x] Setting for the flash button in Pro photo: menu or one tap (goal 18). Not tested: that "Restore defaults" turns it off.
+- [x] Flash mode: white over the top bar up to just below the status bar, and a darker area around the picture (goal 19). Not tested: light in the lens with a screen protector.
 - [ ] Red border, not tested: 85 mm, 24 to 50 fps, 8K, 120 and 240 fps, a phone call or full memory ending a recording, the front camera in the video window of another app.
 - [ ] Format RAW, not tested: the camera opened from the lock screen, the telephoto extender, a full memory, bracketing and interval shooting in High Resolution.
 - [ ] High Resolution on 85 mm, possible later, not asked for: one 200 MP shot summed to 50 MP gives 12-bit values, see [below](#50-mp-with-more-than-10-bits).
@@ -363,9 +365,9 @@ How it is done:
 
 **Flash mode.** [Flash.java](app/src/x200ucameramod/Flash.java). The app's flash button switches it on the front camera with one tap. It is off again after every switch, see [Flash off after every switch](#flash-off-after-every-switch). While it is on:
 
-- everything below the top bar (from 312 of 2376 pixels) is white, and 75 % white lies over the picture, so the picture can still be seen;
-- the top bar stays dark, also when the picture is 16:9 and starts higher up;
-- the controls are drawn with light and dark swapped, so they can be seen on white. The thumbnail is not changed;
+- 75 % white lies over the picture, so the picture can still be seen. Everything around it, with the app's top bar, has one light grey, 216 of 255 (`AROUND`). That is about the brightness of the picture under its layer (mean 211 to 222 in the dim test room). It is a fixed value and does not follow the picture;
+- the white starts at pixel 100 of 2376: height of the status bar (92, the lens ends at 91) plus 8. Above that a black strip lies over everything in the top bar. It is needed because the app gives its top bar a dark background while a menu is open, and the swap below would turn that white, right over the lens;
+- the controls, the top bar and its menus are drawn with light and dark swapped, so they can be seen on the light ground. The app creates the menu (`camera_top_1_5`) when it is opened for the first time, so it is swapped when it appears. The thumbnail is not changed;
 - the screen runs at full brightness, and goes back afterwards. The app sets its own brightness when the user leaves it, so `Flash.light()` compares with the real value of the window each time.
 
 It is light only: nothing of it is in the photo or video. vivo's own front flash is not used.
@@ -559,6 +561,16 @@ The format menu in Pro photo has three entries: RAW+JPG, RAW and JPG. Code: [Raw
 - The switch "Red border while recording" is on the Pro features page under "Audio level", saved as `border` in `x200u_camera_mod_iq.xml`, on by default. "Restore defaults" turns it on.
 - The border is only on the screen, the recorder never sees it.
 
+### Audio level in video (stock, not changed by the mod)
+
+Read on 2026-12-27 from the app, the phone's files and `dumpsys media.audio_flinger`. Nothing was changed and no test recording was made.
+
+- **The app does not adjust the level by itself.** It records from the normal microphone source with two channels (`o8/i.java`). In Pro video it sends the position of the "Audio level" bar, 0 to 100, as `CameraRecordGain` (`AudioLevelAddition`) when recording starts and when the bar is moved. The bar only measures (RMS) for display. The last four Pro recordings sent 100.
+- **The processing is in `audioserver`:** NXP LVACFS (`libvivoozo_new.so`, `lib_lvacfs.so`), one text file per mode in `/vendor/etc/lvacfs_params/4mic/`. Pro video uses `ID7_AC16_CameraPro.txt` (seen in the log as `nxplvfs_record_type=7`). By the app's code normal video uses 2 or 3 (rear, noise reduction off or on) and 0 or 1 (front).
+- **No automatic gain (AGC) in these files.** The input gain is fixed. A compressor lowers loud sound: main band (from 80 Hz) 1:1 up to -18 dB, then about 3.7:1, plus a fixed 15 dB; after it an output compressor, 1:1 up to -12 dB, then 6:1, and limiters at -1 and 0 dB. The dynamics are the same in all six camera files.
+- Wind noise reduction is on in all six, voice noise reduction only in 1 and 3. In normal video, zoom narrows the pickup from 1.5x. In Pro video zoom has no effect on the sound.
+- Not known: whether `CameraRecordGain` acts before or after the compressor, and how many dB each step is. It is applied by `RecordBufferConverter::setRecordVolume` in `audioserver`.
+
 ### Flash off after every switch
 
 Goal 17, built and tested on 2026-12-27. Stock remembers the flash separately for photo and video and for front and rear, and its first value in photo is "Auto". Now every switch between Pro photo and Pro video, or between front and rear, sets it to off.
@@ -694,7 +706,7 @@ Dim room, phone lying on the desk, front camera towards the ceiling, rear camera
 | RAW, automatic, with Flash mode on | 4080x3072, black 64, white 1023 (10-bit) |
 | RAW, ISO 100, 4.3 s | 4080x3072, black 1024, white 16368, steps of 4, 1562 different values (12-bit) |
 | RAW+JPG, default and High Resolution | 1 DNG and 1 JPG each, 12.5 and 50 MP, JPG neutral |
-| Flash mode, video and photo | top bar dark, white below it, controls visible. ISO 5977 to 3979 (video) and 12800 to 10130 (photo) |
+| Flash mode, video and photo (look changed since, see [below](#flash-mode-with-a-light-top-bar-2026-12-27-0420-to-0427)) | top bar dark, white below it, controls visible. ISO 5977 to 3979 (video) and 12800 to 10130 (photo) |
 | Flash mode, leave the app and come back | **first: still on, but without full brightness.** Fixed, full brightness again |
 | flash off after a switch | photo to video, video to photo, front to rear, rear to front: off each time, on both cameras |
 | one-tap flash off / on | menu opens / one tap switches the steady light on and off (driver: TORCH, FIRED) |
@@ -704,6 +716,24 @@ Dim room, phone lying on the desk, front camera towards the ceiling, rear camera
 | rear, LOG 4K 60 fps, open gate | Main 10, 4080x3072, 197 frames, longest gap 16.7 ms |
 
 One new crash record in the whole run (`tombstone_04`), before the fix.
+
+### Flash mode with a light top bar, 2026-12-27, 04:20 to 04:27
+
+App 1e7ac3b3 (before it 4d9f9c18 and de2faeb5, each with one fault, see the table). Only `Flash.java` changed, so the other results of the front camera stay valid. Brightness read from screenshots, 0 to 255.
+
+| Test | Result |
+|---|---|
+| Pro photo and Pro video (LOG, 4:3) | pixel rows 0 to 99: 0. Top bar and area below the picture: 216. Picture 182 to 232 at the measured points. Icons in the top bar visible |
+| recording, LOG 4K 30 fps, open gate (4d9f9c18) | recording time and level meter visible. File 4080x3072, 10-bit, 163 frames |
+| resolution menu open | **4d9f9c18: the strip over the lens turned light (217).** Black strip added. **de2faeb5: strip 0, but the menu dark under a light bar.** 1e7ac3b3: strip 0, bar and menu light (about 250), text readable |
+| RAW menu in Pro photo | the same, strip 0 |
+| 4K 60 fps (16:9) | strip 0, bar 216, below the picture 216 |
+| leave the app and come back | still on, window brightness 1.0, same tones |
+| RAW photo with Flash mode on | file saved. Content not looked at |
+| Flash mode off, then rear camera | bars black, RAW menu dark as in stock, on front and rear |
+| crash records | none new |
+
+Not tested: how much light gets into the lens with a screen protector, 24, 25 and 50 fps, the filter list and the exposure dials on the light ground with this build, the phone held sideways. The grey around the picture gives less light than the white before (216 instead of 255, about 70 %), but the top bar now adds some. The effect on the exposure was not measured.
 
 ### Front camera, 2026-12-26, from 23:04
 
@@ -1170,6 +1200,8 @@ The first column comes from other clips with the same settings than the last two
 
 Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 
+- **2026-12-27 04:20 to 04:28** Looked up how the audio level works in video (question from the user): fixed gain, compressor and limiter, no automatic gain. Only read, nothing changed on the phone. See [Audio level in video](#audio-level-in-video-stock-not-changed-by-the-mod).
+- **2026-12-27 04:16 to 04:30** Flash mode: the white now covers the top bar too and starts 8 pixels below the status bar, and the area around the picture is grey 216 instead of white 255 (goal 19). Two faults of the first builds fixed (light strip over the lens and a dark menu while a menu was open). App 1e7ac3b3 installed, results in [Flash mode with a light top bar](#flash-mode-with-a-light-top-bar-2026-12-27-0420-to-0427). The user had taken 5 photos and 2 videos between 04:12 and 04:14 and turned one-tap flash on; those stay. My 2 test files deleted (17,543 files as before), settings put back from `/data/adb/x200u-camera-mod/debug/prefs_0420`, the older copy `prefs_0317` deleted, `stay_on_while_plugged_in` back to 0. Not committed.
 - **2026-12-27 03:46 to 04:12** Rest of the tests, all numbers in [Front camera, 2026-12-27](#front-camera-2026-12-27-0330-to-0412). Two more faults fixed: Flash mode lost full brightness after leaving the app and coming back (app 74846501), and the lens bar of the front camera sat 22 pixels lower than the rear one (app 8ce64113, installed 04:03). Corrected here: turning the flash on with a manual ISO sets ISO to automatic, on stock too; the log said that the flash stays off. Cleaned up: 23 test files deleted (17,536 files in the camera folder, as before), camera settings restored from `prefs_0317`, driver logs and temporary files deleted, logging off, stay-awake back to 0. The screen timeout was changed from 60 s to "never" by MacroDroid during the tests, not by the mod or the tests; left as it is.
 - **2026-12-27 03:37 to 03:46** **One-tap flash works** on the rear in photo mode: setting off = vivo's menu (Auto, Turn on, Always on, Off); on = one tap switches Always on and Off (driver: flash mode TORCH, state FIRED). On the front one tap switches the white screen. **Flash off after a switch** also right on the rear: photo to video and back, rear to front, front to rear (6 of 6 switches so far). EV is separate (front 0, rear -0.7). Front RAW photo with the white screen on: DNG 4080x3072, black 64, white 1023, saved, no crash. **Front LOG recording works**, open gate 30 fps: HEVC Main 10, 4080x3072, 124 frames, longest gap 33.4 ms, full range, bt709 tags as in the rear LOG clips, all four values of the two lowest bits equally often (25 % each, so real 10 bits), LUT not in the file, red border shown.
   Fault found: "Failed to open camera" showed for about 2 s after each front clip (also in the old test at 23:49, not noticed then) and after rear to front. Harmless, but wrong. Cause, from the app's own log (`/data/bbklog/camap_log`): `CameraTypeZoomManager.getRealSupportCameraType` has no list for the front camera in Pro, so the app refuses every zoom value (`not this cameraType key = pref_zoom_value`). Fix: `Front.lenses()` returns "Master". Installed 03:44 (app b363203a), message gone after a clip.
