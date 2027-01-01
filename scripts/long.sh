@@ -1,4 +1,4 @@
 # long.sh <label> <seconds> : one long clip with the current settings; checks the size and lists frame gaps over 25 ms (for 50/60 fps)
-. "$(dirname "${BASH_SOURCE[0]}")/env.sh"; [ "$(front)" = 1 ] || exit 1; km; $A shell "ls /sdcard/DCIM/Camera | sort > /data/local/tmp/ls1"; tap 540 2007 $(($2+1)); tap 540 2007 3
+. "$(dirname "${BASH_SOURCE[0]}")/env.sh"; [ "$(front)" = 1 ] || exit 1; km; $A shell "ls /sdcard/DCIM/Camera | sort > /data/local/tmp/ls1"; tap 540 2122 $(($2+1)); tap 540 2122 3
 f=$($A shell 'ls /sdcard/DCIM/Camera | sort | comm -13 /data/local/tmp/ls1 -' | tr -d '\r'); echo "$1 $f" | tee -a x200u-camera-mod/bitdepth/mine.txt; $A pull /sdcard/DCIM/Camera/$f x200u-camera-mod/bitdepth/ >/dev/null; f=x200u-camera-mod/bitdepth/$f
 ffprobe -v error -select_streams v:0 -show_entries stream=profile,width,height,pix_fmt -of csv=p=0 $f; gaps $f; ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 $f | tr -d ',\r' | sort -n | awk 'NR>1{d=$1-p; if(d>0.025){n++; printf "%.2fs(%.0fms) ",$1,d*1000}} {p=$1} END{print "gaps",n+0,"frames",NR}'

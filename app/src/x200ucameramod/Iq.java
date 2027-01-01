@@ -31,7 +31,7 @@ import java.util.Set;
  */
 public final class Iq {
     private static final String TAG = "x200u-camera-mod", PROP = "debug.x200u-camera-mod.iq", RAW50 = "debug.x200u-camera-mod.raw50", FRONT = "debug.x200u-camera-mod.front", FRONTLOG = "debug.x200u-camera-mod.frontlog", KEY = "x200u_camera_mod_iq_", STOCK = "0000000";
-    private static final int TITLE = 3, PAGE = 6, SWITCH = 8, DISTORTION = 6, OPTICAL = 7, BORDER = 8, ONE_TAP = 9;
+    private static final int TITLE = 3, PAGE = 6, SWITCH = 8, DISTORTION = 6, OPTICAL = 7, BORDER = 8, ONE_TAP = 9, OFF_FIRST = 10;
     private static final String EIS = "pref_video_advanced_eis", AUDIO_LEVEL = "pref_audio_level_key";
     private static final String[][] ROWS = {
         {"RAW noise filter", "First noise filter, before the LOG curve"},
@@ -44,6 +44,7 @@ public final class Iq {
         {"Optical stabilization", "Moves the lens, without cropping. Turning it off also turns off Digital stabilization"},
         {"Red border while recording", "Around the picture, not in the video"},
         {"One-tap flash in photo mode", "The flash button switches between always on and off. If this is off, it opens the menu"},
+        {"Back camera flash always starts off", "Also turns off when you leave or close the camera. If this is off, it only turns off when you switch between photo and video or front and rear"},
     };
     private static volatile String off, photo;
     private static volatile boolean front, summed;
@@ -87,7 +88,7 @@ public final class Iq {
         catch (Throwable t) { Log.w(TAG, name, t); }
     }
 
-    private static int index(String key) { return key != null && key.startsWith(KEY) ? key.charAt(KEY.length()) - '0' : -1; }
+    private static int index(String key) { return key != null && key.startsWith(KEY) ? Integer.parseInt(key.substring(KEY.length())) : -1; }
 
     /** A camera session starts. */
     public static void session(ISettingManager m) {
@@ -112,7 +113,7 @@ public final class Iq {
 
     /** No Pro video LOG session: distortion correction back to stock. */
     public static void idle() { write(off().substring(0, DISTORTION) + '0'); }
-    public static void pause(boolean paused) { if (paused) { idle(); AudioPage.close(); } }
+    public static void pause(boolean paused) { if (paused) { idle(); AudioPage.close(); Flash.pause(); } }
 
     private static boolean digital(ISettingManager m) {
         try { return m != null && Boolean.TRUE.equals(m.getSettingValueFromKey(EIS, Boolean.class)); }
@@ -145,7 +146,7 @@ public final class Iq {
         if (digital(m)) saveOptical(true); // the app refuses changes while the camera restarts
     }
 
-    /** Adds the switches on the Pro settings page: the page "Audio", the border and the one-tap flash below "Audio level", optical above the app's own (now digital) one, the LOG steps below "Video effects". */
+    /** Adds the switches on the Pro settings page: the page "Audio", the border and the two flash switches below "Audio level", optical above the app's own (now digital) one, the LOG steps below "Video effects". */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void rows(List list) {
         try {
@@ -163,7 +164,7 @@ public final class Iq {
             }
             if (at == 0) at = list.size();
             b0 audio = new b0(null, PAGE, Audio.TITLE); audio.O(new ArrayList<>()); list.add(at++, audio);   // Audio.click opens it
-            list.add(at, new b0(new Row(BORDER), SWITCH, "default_scope")); list.add(at + 1, new b0(new Row(ONE_TAP), SWITCH, "default_scope"));
+            list.add(at, new b0(new Row(BORDER), SWITCH, "default_scope")); list.add(at + 1, new b0(new Row(ONE_TAP), SWITCH, "default_scope")); list.add(at + 2, new b0(new Row(OFF_FIRST), SWITCH, "default_scope"));
             list.add(new b0(null, TITLE, "LOG image processing"));
             for (int i = 0; i < OPTICAL; i++) list.add(new b0(new Row(i), SWITCH, "default_scope"));
         } catch (Throwable t) { Log.w(TAG, "iq rows", t); }
@@ -178,6 +179,7 @@ public final class Iq {
         if (i < 0) return false;
         if (i == BORDER) { Border.save(!"0".equals(value)); return true; }
         if (i == ONE_TAP) { Flash.saveOneTap(!"0".equals(value)); return true; }
+        if (i == OFF_FIRST) { Flash.saveOffFirst(!"0".equals(value)); return true; }
         if (i == OPTICAL) { tapOptical(!"0".equals(value)); redraw(page); return true; }
         save(off().substring(0, i) + ("0".equals(value) ? '1' : '0') + off().substring(i + 1));
         return true;
@@ -195,7 +197,7 @@ public final class Iq {
     private static final class Row extends CameraPreference {
         private final int i;
         Row(int i) { this.i = i; mKey = KEY + i; mDefaultValue = i == ONE_TAP ? "0" : "1"; mDisplayTitle = ROWS[i][0]; }
-        @Override public String getValue() { return (i == BORDER ? Border.on() : i == ONE_TAP ? Flash.oneTap() : i == OPTICAL ? optical(manager()) : off().charAt(i) == '0') ? "1" : "0"; }
+        @Override public String getValue() { return (i == BORDER ? Border.on() : i == ONE_TAP ? Flash.oneTap() : i == OFF_FIRST ? Flash.offFirst() : i == OPTICAL ? optical(manager()) : off().charAt(i) == '0') ? "1" : "0"; }
         @Override @SuppressWarnings("unchecked") public <T> T getValue(Class... c) {
             String v = getValue(); Class<?> k = c == null || c.length == 0 ? String.class : c[0];
             return (T) (k == Boolean.class ? (Object) "1".equals(v) : k == Integer.class ? (Object) Integer.valueOf(v) : v);

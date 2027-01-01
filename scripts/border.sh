@@ -1,6 +1,6 @@
 # source after lab.sh, hr.sh and fmt.sh. Red border while recording.
 # bshot <label> [seconds] [phone commands while recording]: records a clip in the open video mode with screenshots before, during and after, prints the border's log lines, pulls the clip as bitdepth/<label>.mp4
-bshot() { local f; $A shell "logcat -c; ls /sdcard/DCIM/Camera | sort > /data/local/tmp/ls1; $G screencap -p /data/local/tmp/s0.png; t 540 1987; sleep ${2:-2}; ${3:-:}; screencap -p /data/local/tmp/s1.png; t 540 1987; sleep 1.8; screencap -p /data/local/tmp/s.png"; local i; for i in s0:b s1:r s:a; do $A pull /data/local/tmp/${i%:*}.png $P/$1_${i#*:}.png >/dev/null; done
+bshot() { local f; $A shell "logcat -c; ls /sdcard/DCIM/Camera | sort > /data/local/tmp/ls1; $G screencap -p /data/local/tmp/s0.png; t 540 2122; sleep ${2:-2}; ${3:-:}; screencap -p /data/local/tmp/s1.png; t 540 2122; sleep 1.8; screencap -p /data/local/tmp/s.png"; local i; for i in s0:b s1:r s:a; do $A pull /data/local/tmp/${i%:*}.png $P/$1_${i#*:}.png >/dev/null; done
  for f in $($A shell 'ls /sdcard/DCIM/Camera | sort | comm -13 /data/local/tmp/ls1 -' | tr -d '\r'); do echo "$1 $f" | tee -a x200u-camera-mod/bitdepth/mine.txt; [ -n "$NOPULL" ] || $A pull /sdcard/DCIM/Camera/$f x200u-camera-mod/bitdepth/$1.mp4 >/dev/null; done; blog
  ffmpeg -v error -y -i $P/$1_b.png -i $P/$1_r.png -i $P/$1_a.png -filter_complex "[0]scale=420:-1[a];[1]scale=420:-1[b];[2]scale=420:-1[c];[a][b][c]hstack=3" x200u-camera-mod/bitdepth/green/$1.png; }
 # blog: the border's log lines and crashes since the last logcat -c

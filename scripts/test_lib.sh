@@ -3,7 +3,7 @@ tap() { "$ADB" shell "input tap $1 $2"; sleep "$3"; }
 quality() { tap 765 163 1; tap $1 414 1.5; [ -n "$2" ] && tap $2 556 1.5; tap 540 1250 0.8; }   # x of resolution, x of fps
 frame() { tap 995 163 1.2; tap $1 329 2; tap 540 1500 1; }                                       # 301=16:9 778=Wide
 rec() { # label
-  local a b n; a=$("$ADB" shell 'ls /sdcard/DCIM/Camera | sort' | tr -d '\r'); tap 540 2007 4.5; tap 540 2007 2.2
+  local a b n; a=$("$ADB" shell 'ls /sdcard/DCIM/Camera | sort' | tr -d '\r'); tap 540 2122 4.5; tap 540 2122 2.2
   b=$("$ADB" shell 'ls /sdcard/DCIM/Camera | sort' | tr -d '\r'); n=$(comm -13 <(echo "$a") <(echo "$b") | head -1)
   [ -z "$n" ] && { echo "$1: NO FILE, pid=$("$ADB" shell pidof com.android.camera)"; return; }
   echo "$n" >> "$D"/clips/mine.txt; "$ADB" pull "/sdcard/DCIM/Camera/$n" "$D"/clips/ >/dev/null 2>&1

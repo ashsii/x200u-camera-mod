@@ -216,15 +216,17 @@ method(FL, f' b(L{FL};Landroid/view/View;)V', onetap, S3)
 ZB = 'com/android/camera/ui/commonui/zoomui/widget/circlegroup/a'; ZT = f'L{ZB};'
 method(ZB, ' H0()V', enter(f'invoke-static {{p0}}, {FR}bar({ZT})V'), S3)
 method(ZB, f' onModuleStateChange({STATE})V', enter(f'invoke-static {{p0, p1}}, {FR}state({ZT}{STATE})V'), S3)
-method(ZB, ' z0(IZ)V', enter(f'invoke-static {{p0, p1}}, {FR}rotate({ZT}I)V'), S3)
 method(ZB, ' Q(Landroid/view/MotionEvent;)Z', enter(yes(f'invoke-static {{p0, p1}}, {FR}touch({ZT}Landroid/view/MotionEvent;)Z', 'return v0')), S3)
 def width(b):      # R0() is the only place that uses F(), the width of the app's buttons
     b, n = re.subn(rf'(invoke-direct \{{p0\}}, {re.escape(ZT)}->F\(\)I\n(?:\s*\.line \d+\n|\s*\n)*\s*move-result (v\d+)\n)', rf'\1\n    invoke-static {{p0, \2}}, {FR}width({ZT}I)I\n\n    move-result \2\n', b); assert n == 1, n; return b
 method(ZB, ' R0()V', width, S3)
 f = os.path.join(S3, ZB + '.smali'); t = open(f, encoding='utf-8').read(); assert t.count('->F()I') == 1
-for a in ('protected B:Landroid/widget/LinearLayout;', 'protected x:', 'protected y:', 'protected o:', 'private K0:'):
-    assert t.count('.field ' + a) == 1, a; t = t.replace('.field ' + a, '.field public ' + a.split(' ')[1])
+for a in ('protected B:Landroid/widget/LinearLayout;', 'protected x:', 'protected y:', 'protected o:', 'private K0:', 'protected final r:'):
+    assert t.count('.field ' + a) == 1, a; t = t.replace('.field ' + a, '.field public ' + a.split(' ', 1)[1])
 open(f, 'w', encoding='utf-8', newline='\n').write(t)
+# the front camera's button turns like the app's own (p0 = the part of a lens button that turns)
+f = os.path.join(S3, os.path.dirname(ZB), 'ZoomCircleButton.smali'); t = open(f, encoding='utf-8').read(); a = '.field private p0:Landroid/widget/RelativeLayout;'; assert t.count(a) + t.count(a.replace('private', 'public')) == 1
+open(f, 'w', encoding='utf-8', newline='\n').write(t.replace(a, a.replace('private', 'public')))
 
 # Page "Audio" (Audio.java, AudioPage.java): opened by its row on the Pro features page. Locked level: sent instead of the bar's, and the bar does not move.
 AU = 'Lx200ucameramod/Audio;->'; BARV = 'com/android/camera/advanced/ui/moduleui/customview/AudioLevelView'
@@ -232,6 +234,39 @@ method(UI + 'SettingsAdapter$u', ' onClick(Landroid/view/View;)V', enter(yes(f'i
 method('com/android/camera/videoadvanced/addition/AudioLevelAddition', ' setVolumeToAudioManager(I)V', enter(f'invoke-static {{p1}}, {AU}send(I)I\nmove-result p1'), S3)
 method(BARV, ' a(Landroid/view/MotionEvent;)V', enter(yes(f'invoke-static {{}}, {AU}fixed()Z', 'return-void')))
 method(BARV, ' d()V', enter(f'invoke-static {{p0}}, {AU}show(L{BARV};)V'))
+
+# 4:3 picture right below the top bar, exposure settings, dials and zoom bar between the picture and the shutter button (Gate.java).
+GA = 'Lx200ucameramod/Gate;->'; DIM = 'Lcom/android/camera/res/utils/DimensUtils;->'; M3A = 'com/android/camera/ui/moduleui/additionui/manualPro/Manual3AUIManager'
+def adjust(field, call, n, kind='I'):
+    """After each of the n reads of field in the method: value = Gate.call(value)."""
+    def fn(b):
+        b, k = re.subn(rf'(?m)^(    [si]get (\w+), (?:\w+, )?{re.escape(field)}:{kind})$', rf'\1\n\n    invoke-static/range {{\2 .. \2}}, {GA}{call}({kind}){kind}\n\n    move-result \2', b); assert k == n, (field, k); return b
+    return fn
+def result(call, kind): return lambda b: re.sub(r'(?m)^    return (\w+)$', lambda m: f'    invoke-static/range {{{m[1]} .. {m[1]}}}, {GA}{call}({kind}){kind}\n\n    move-result {m[1]}\n\n    return {m[1]}', b)
+def places(b):
+    for call, mine in (('initNormalScreenDimens(Landroid/content/Context;)V', 'picture'), ('initBaseDimens(Landroid/content/res/Resources;)V', 'controls')):
+        b, n = re.subn(rf'(?m)^(    invoke-static \{{\w+\}}, {re.escape(DIM + call)})$', rf'\1\n\n    invoke-static {{}}, {GA}{mine}()V', b); assert n == 1, call
+    return b
+method('com/android/camera/res/utils/DimensUtils', ' init(Landroid/content/Context;)V', places)
+BAR = DIM + 'BOTTOM_BAR_HEIGHT_4_3'; AZO = DIM + 'ADVANCED_ZOOM_OFFSET'; FMB = DIM + 'FOCUS_MARGIN_BOTTOM_OFFSET'; ZW = 'com/android/camera/ui/commonui/zoomui/widget/'
+method('com/android/camera/res/utils/SizeParamUtil', ' initSizeUtilsParams(', adjust(BAR, 'below', 1))      # size and place of the picture, area for taps
+for f, m, n in (('ia/c', ' V0()I', 1), ('wa/c', ' q1()I', 1), ('xb/c', ' L0(ZZ)I', 2)): method(f, m, adjust(BAR, 'below', n))      # vivo's modes, for another app
+for f, m in (('fg/o', ' V('), ('com/android/camera/ui/commonui/hint/m', ' y()V'), ('com/android/camera/ui/moduleui/videomoduleui/RotateLimitTextIndicator', ' <init>(Landroid/content/Context;Landroid/util/AttributeSet;)V')): method(f, m, adjust(BAR, 'below', 1), S3)      # messages
+method(ZB, ' y0(Ljava/lang/String;)V', adjust(AZO, 'zoom', 1), S3); method(ZW + 'k', ' R(Ljava/lang/String;)V', adjust(AZO, 'zoom', 2), S3)      # zoom bar, its ruler
+P43 = DIM + 'PREVIEW_4_3_BOTTOM'
+for m in (' d(Z)V', ' onMeasure(II)V', ' onModuleStateChange(', ' setIsRecording(Z)V', ' u0(FF)V'): method(ZW + 'ZoomCircleRuler', m, adjust(P43, 'dial', 1), S3)      # round zoom dial
+for m, n in ((' A(Landroid/graphics/Canvas;)V', 1), (' A0()V', 2), (' E(Landroid/graphics/Canvas;)V', 1), (' z(Landroid/graphics/Canvas;)V', 2)): method(ZW + 'ZoomCircleRuler', m, adjust(P43, 'edge', n), S3)
+method('com/android/camera/ui/commonui/sidebuttonui/SideButtonManager', ' calculateSideButtonBottomMargin()I', adjust(AZO, 'free', 1), S3)      # button "Filters"
+OF = 'com/android/camera/ui/moduleui/additionui/track/ObjectFocusAdditionUI'; both = lambda n: lambda b: adjust(AZO, 'free', 1)(adjust(FMB, 'free', n)(b))
+method(OF, ' isInRange(FF)Z', both(1), S3); method('hf/b', ' a()Z', both(2), S3); method('hf/b', ' x(FF)Z', adjust(FMB, 'free', 1), S3)      # area for taps
+for m, n in ((' a0(FF)Z', 1), (' n(IIII)Z', 2), (' r0(Landroid/view/MotionEvent;FF)V', 1)): method('gf/k', m, adjust(FMB, 'free', n), S3)
+method(M3A, ' getTranslateDown(Landroid/view/View;)F', result('down', 'F'), S3); method('sk/a', ' d()F', result('down', 'F'), S3); method(ZB, ' F0(ZZ)V', adjust(ZT + '->Q', 'down', 1), S3)      # start of a recording
+P3A = 'com/android/camera/ui/moduleui/additionui/manualPro/Progress3AGroup'; RL = ';->%s:Landroid/widget/RelativeLayout;'
+def sliders(b):
+    x = f'    iput-object v0, p0, L{P3A}{RL % "C"}\n'; assert b.count(x) == 1
+    return b.replace(x, x + f'\n    iget-object v0, p0, L{P3A}{RL % "E"}\n\n    iget-object v1, p0, L{P3A}{RL % "D"}\n\n    invoke-static {{p0, v0, v1}}, {GA}sliders(Landroid/view/View;Landroid/view/View;Landroid/view/View;)V\n\n    iget-object v0, p0, L{P3A}{RL % "C"}\n')
+method(P3A, ' O(Lcom/android/camera/ui/core/u;)V', sliders, S3)      # colour temperature and tone
+method('zh/i', ' a(ILandroid/view/View;Landroid/view/View;)V', adjust('Lzh/i;->h', 'middle', 4, 'F'), S3)      # recording time
 
 APKTOOL = os.path.join(HERE, '../re-tools/apktool/apktool.jar')
 jobs = [subprocess.Popen(['java', '-jar', APKTOOL, 'b', os.path.join(W, c), '-o', os.path.join(W, c + '.apk')], stdout=subprocess.DEVNULL) for c in ('c2', 'c3')]

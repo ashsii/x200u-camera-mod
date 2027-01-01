@@ -12,6 +12,7 @@ import com.android.camera.storage_ext.photo.bundle.RawPhotoStorageBundle;
 import com.android.camera.utils.SizeUtil;
 import com.android.vcamera.backend.util.CameraNativeMetaUtil;
 import com.android.vcamera.core.vif.vcf.util.ReflectUtil;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 
 /** x200u-camera-mod: Pro mode reads the sensors at 4:3, the rear ones in 14-bit DCG. Called from small hooks that app/build.py inserts. */
@@ -22,12 +23,17 @@ public final class Pro {
     /** Pro video at 1080p ("6") or 4K ("8"), up to 60 fps, front camera up to 30 fps. The sensors have no 4:3 mode for more. */
     private static boolean video(ISettingManager m) {
         try {
+            if (app.get() != m) app = new WeakReference<>(m);
             if (!"video_advanced".equals(m.getCurrentModuleId().getModuleId())) return false;
             String q = m.getSettingValueFromKey("pref_video_advanced_quality_key");
             String f = m.getSettingValueFromKey("pref_video_advanced_frame_rate");
             return ("6".equals(q) || "8".equals(q)) && Integer.parseInt(f) <= (m.getCurrentCameraId().isFront() ? 30 : 60);
         } catch (Throwable t) { Log.w(TAG, "video", t); return false; }
     }
+
+    /** The same for places in the app that have no settings at hand (Gate.java). The app asks for the sizes below before it shows a picture, so the settings are known by then. */
+    private static volatile WeakReference<ISettingManager> app = new WeakReference<>(null);
+    static boolean gate() { ISettingManager m = app.get(); return m != null && video(m); }
 
     /** 4:3 recording size, or null to keep the stock size. */
     public static Size videoSize(ISettingManager m) {

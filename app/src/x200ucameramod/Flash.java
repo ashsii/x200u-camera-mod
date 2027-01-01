@@ -22,6 +22,8 @@ import com.android.camera.setting.api.CameraPreference;
 import com.android.camera.setting.api.ISettingManager;
 import com.android.camera.setting.preference.ListPreference;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -31,10 +33,11 @@ import java.util.List;
  * The white layer lies under all controls. The controls are drawn with light and dark swapped, colours stay as they are.
  *
  * For all cameras: every switch between photo and video or between front and rear turns the flash off (switched()).
+ * Rear cameras: a switch on the Pro features page decides if the flash also goes off every time the camera is left or started (pause()).
  * A switch on the Pro features page decides what the flash button does in Pro photo on the rear cameras: the app's menu, or always on / off with one tap (oneTap()).
  */
 public final class Flash {
-    private static final String TAG = "x200u-camera-mod", NAME = "x200u-camera-mod flash", STRIP = "x200u-camera-mod strip", ONE_TAP = "one_tap_flash", UI = "commonui_layout", MENU = "camera_top_1_5";
+    private static final String TAG = "x200u-camera-mod", NAME = "x200u-camera-mod flash", STRIP = "x200u-camera-mod strip", ONE_TAP = "one_tap_flash", OFF_FIRST = "rear_flash_off_first", UI = "commonui_layout", MENU = "camera_top_1_5";
     private static final String[] DARK = {"zoom_layout", "middle_bar", "shutter_button", "shutter_button_signature", "advanced_switch_mode", "top_side_layout", "manual_3a_root",
         "camera_topBar_root", MENU, "video_time_indicator_advanced", "audio_level_view"};
     private static final int AROUND = 0xffd8d8d8, OVER_PICTURE = 0xbfffffff, YELLOW = 0xffffd663, ICON_ON = 0x7f0811df, ICON_OFF = 0x7f0811dc, HARDWARE = 2, NONE = 0;
@@ -49,7 +52,7 @@ public final class Flash {
 
     private static String mode() { return Front.on() && Modes.pro(Front.module()) ? Front.module() : null; }
     static boolean on() { return lamp && mode() != null; }
-    static void reset() { lamp = false; saveOneTap(false); }
+    static void reset() { lamp = false; saveOneTap(false); saveOffFirst(true); }
 
     // ---- off at every switch
 
@@ -60,18 +63,42 @@ public final class Flash {
     /** The app has changed mode or lens and is about to read its settings again. local: the settings that are stored separately for front and rear. */
     public static void switched(List<ListPreference> local) {
         try {
+            settings = local;
             String m = Front.module(), now = m + (Front.on() ? ", front" : ", rear"), before = last;
             if (m == null || now.equals(before)) return;                // another lens
             last = now;
-            if (before == null) return;                                 // the app has just started
+            if (before == null && !offFirst()) return;                   // the app has just started
             lamp = false;
             for (ListPreference p : local) {
                 String k = p.getKey(); if (!PHOTO.equals(k) && !VIDEO.equals(k)) continue;
-                for (boolean front : new boolean[] {false, true}) p.mSharePerference.setPersistentValue(k, OFF, PER_FACING, front, true, null, m);
+                for (boolean front : before == null ? new boolean[] {false} : new boolean[] {false, true}) p.mSharePerference.setPersistentValue(k, OFF, PER_FACING, front, true, null, m);
                 p.reloadValues();
             }
-            Log.i(TAG, "flash off, " + before + " to " + now);
+            Log.i(TAG, "flash off, " + (before == null ? "start" : before) + " to " + now);
         } catch (Throwable t) { Log.w(TAG, "flash switch", t); }
+    }
+
+    // ---- rear: off every time the camera is left
+
+    private static volatile List<ListPreference> settings;
+    static boolean offFirst() { try { return !"0".equals(Iq.store().getString(OFF_FIRST, "1")); } catch (Throwable t) { Log.w(TAG, "off first", t); return true; } }
+    static void saveOffFirst(boolean b) { try { Iq.store().edit().putString(OFF_FIRST, b ? "1" : "0").apply(); } catch (Throwable t) { Log.w(TAG, "off first save", t); } }
+    /**
+     * The camera's window is left: another app, the gallery, the screen goes off. Writes off for the rear cameras, in the app's storage and in the value it holds.
+     * Not with reloadValues(): that would also drop a value the app forces at the moment, for example off on the telephoto lens.
+     */
+    static void pause() {
+        try {
+            List<ListPreference> l = settings; String m = Front.module();
+            if (l == null || m == null || !offFirst()) return;
+            for (ListPreference p : new ArrayList<>(l)) {
+                String k = p.getKey(); if (!PHOTO.equals(k) && !VIDEO.equals(k)) continue;
+                p.mSharePerference.setPersistentValue(k, OFF, PER_FACING, false, true, null, m);
+                if (Front.on()) continue;                               // it holds the front camera's value now
+                Field f = CameraPreference.class.getDeclaredField("mValue"); f.setAccessible(true); f.set(p, OFF);
+            }
+            Log.i(TAG, "rear flash off, camera left");
+        } catch (Throwable t) { Log.w(TAG, "flash pause", t); }
     }
 
     // ---- one tap in Pro photo

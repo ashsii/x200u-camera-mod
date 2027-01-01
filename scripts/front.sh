@@ -17,9 +17,9 @@ bld() { bash x200u-camera-mod/app/build.sh > "$SCR/build.log" 2>&1; tail -1 "$SC
 dlogon() { root 'setprop persist.sys.log.ctrl yes; setprop persist.sys.camera.log yes; stop hal_cameralog_default; start hal_cameralog_default'; }
 dlogoff() { root 'setprop persist.sys.log.ctrl no; setprop persist.sys.camera.log ""; setprop persist.vendor.camera.log ""; stop hal_cameralog_default; am force-stop com.android.camera; rm -rf /data/bbklog/camera_log'; }
 # tofront [seconds] : from Pro on a rear lens, tap the front button. Leaves the driver log of the front session in $SCR/hal.log and the logcat in $SCR/lc.txt
-tofront() { SZ=$($A shell "su -c 'stat -c %s $DL 2>/dev/null || echo 0'" | tr -d '\r'); $A shell 'logcat -c'; tap 387 1539 ${1:-3}; root 'logcat -d' > "$SCR/lc.txt"; $A exec-out "su -c 'tail -c +$((SZ+1)) $DL'" > "$SCR/hal.log"; wc -l < "$SCR/hal.log"; flog 12; }
+tofront() { SZ=$($A shell "su -c 'stat -c %s $DL 2>/dev/null || echo 0'" | tr -d '\r'); $A shell 'logcat -c'; tap 387 1797 ${1:-3}; root 'logcat -d' > "$SCR/lc.txt"; $A exec-out "su -c 'tail -c +$((SZ+1)) $DL'" > "$SCR/hal.log"; wc -l < "$SCR/hal.log"; flog 12; }
 # drv [sec] : copy all patched files to the phone, mount them (camera services restart), open the camera on the front camera
-drv() { bash x200u-camera-mod/deploy.sh 2>&1 | grep -iE "error|pushed"; root 'sh /data/adb/x200u-camera-mod/mount.sh on all' | tail -2; start 4 2>/dev/null; $A shell 'logcat -c'; tap 387 1539 ${1:-3}; km; }
+drv() { bash x200u-camera-mod/deploy.sh 2>&1 | grep -iE "error|pushed"; root 'sh /data/adb/x200u-camera-mod/mount.sh on all' | tail -2; start 4 2>/dev/null; $A shell 'logcat -c'; tap 387 1797 ${1:-3}; km; }
 # plog <label> <hh:mm:ss from> <to> : the driver log of that time as $SCR/<label>.log
 plog() { (cd x200u-camera-mod && ../rawr-x200u/.rawr-tools/uv/uv.exe run -q --no-project python -I "$SCR/pull.py" "$SCR/$1.log" $2 $3); }
 # lev <label>... : lowest, mean and highest red, green and blue in the middle of the preview, from the screenshots of shotf

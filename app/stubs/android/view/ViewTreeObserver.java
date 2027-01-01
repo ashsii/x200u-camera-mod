@@ -1,1 +1,1 @@
-package android.view; public final class ViewTreeObserver { public interface OnGlobalLayoutListener { void onGlobalLayout(); } public void addOnGlobalLayoutListener(OnGlobalLayoutListener l){} }
+package android.view; public final class ViewTreeObserver { public interface OnGlobalLayoutListener { void onGlobalLayout(); } public interface OnPreDrawListener { boolean onPreDraw(); } public void addOnPreDrawListener(OnPreDrawListener l){} public void addOnGlobalLayoutListener(OnGlobalLayoutListener l){} }

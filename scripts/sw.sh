@@ -1,7 +1,7 @@
 # source after env.sh and hr.sh. Black flash when switching lenses in Pro photo.
 # swvid <label> : records the screen while tapping 1.5x, 3.7x, 1.5x, 0.6x (2.6 s apart), saves bitdepth/sw/<label>.mp4 and prints the dark stretches of the preview's middle
 SWX="${SWX:-526 651 526 428}"
-swvid() { local x c=""; for x in $SWX; do c="$c echo tap $x \$(date +%s.%N); t $x 1540; sleep 2.6;"; done
+swvid() { local x c=""; for x in $SWX; do c="$c echo tap $x \$(date +%s.%N); t $x 1797; sleep 2.6;"; done
  $A shell "$G rm -f /data/local/tmp/sw.mp4; (screenrecord --bit-rate 12000000 --time-limit 16 /data/local/tmp/sw.mp4 &) ; echo start \$(date +%s.%N); sleep 1.5; $c killall -2 screenrecord; sleep 1" | tr -d '\r' > x200u-camera-mod/bitdepth/sw/$1.txt
  $A pull /data/local/tmp/sw.mp4 x200u-camera-mod/bitdepth/sw/$1.mp4 >/dev/null; $A shell "rm -f /data/local/tmp/sw.mp4"; swrep $1; }
 # swrep <label> : brightness of the preview's middle over time, dark stretches (below 45 % of the level before)
@@ -17,5 +17,5 @@ pmode() { local u; u=$(ui); echo "$1: $(echo "$u" | grep -qE 'Switch to Pro Vide
 # intent <label> <am start arguments> : closes the camera, opens it that way
 intent() { local l=$1; shift; $A shell "am force-stop com.android.camera; sleep 0.8; am start $* 2>&1 | grep -iE 'error|warn'; sleep 3.5"; pmode "$l"; }
 # shvid <label> [secs] : records the screen while taking one photo, dark stretches of the preview as in swvid. The photo is added to mine.txt, not copied to the PC
-shvid() { local f; $A shell "ls /sdcard/DCIM/Camera | sort > /data/local/tmp/ls1; $G rm -f /data/local/tmp/sw.mp4; (screenrecord --bit-rate 12000000 --time-limit 12 /data/local/tmp/sw.mp4 &) ; sleep 2; t 540 1987; sleep ${2:-4}; killall -2 screenrecord; sleep 1"
+shvid() { local f; $A shell "ls /sdcard/DCIM/Camera | sort > /data/local/tmp/ls1; $G rm -f /data/local/tmp/sw.mp4; (screenrecord --bit-rate 12000000 --time-limit 12 /data/local/tmp/sw.mp4 &) ; sleep 2; t 540 2122; sleep ${2:-4}; killall -2 screenrecord; sleep 1"
  $A pull /data/local/tmp/sw.mp4 x200u-camera-mod/bitdepth/sw/$1.mp4 >/dev/null; $A shell "rm -f /data/local/tmp/sw.mp4"; for f in $($A shell 'ls /sdcard/DCIM/Camera | sort | comm -13 /data/local/tmp/ls1 -' | tr -d '\r'); do echo "sh_$1 $f" >> x200u-camera-mod/bitdepth/mine.txt; echo "   $f"; done; swrep $1; }

@@ -39,7 +39,7 @@ public final class Front {
     private static volatile boolean on;
     private static volatile String module;
     private static StateType state;
-    private static int lens = -1, angle;
+    private static int lens = -1;
 
     /** Is the front camera in use? */
     static boolean on() { return on; }
@@ -149,7 +149,7 @@ public final class Front {
         }
     }
 
-    private static Cell cell(Context c, String label, Object tag) { Cell v = new Cell(c, label); v.setTag(tag); v.setRotation(-angle); return v; }
+    private static Cell cell(Context c, String label, Object tag) { Cell v = new Cell(c, label); v.setTag(tag); return v; }
     private static LinearLayout.LayoutParams size(View v, int width) { return new LinearLayout.LayoutParams(Math.round(width * v.getResources().getDisplayMetrics().density), -1); }
 
     /** Builds the button and the front camera's bar, and shows the right one. Called whenever the app fills its zoom bar. */
@@ -158,7 +158,7 @@ public final class Front {
             if (z.x == null || z.B == null) return;
             Context c = z.x.getContext();
             View b = z.B.findViewWithTag("front");
-            if (b == null) { b = cell(c, null, "front"); b.setContentDescription("Front camera"); z.B.addView(b, 0, size(b, 28)); }
+            if (b == null) { b = cell(c, null, "front"); b.setContentDescription("Front camera"); z.B.addView(b, 0, size(b, 28)); b.getLayoutParams().height = Math.round(48 * c.getResources().getDisplayMetrics().density); }      // 48 dp = the app's buttons. In 8K these are hidden, and without a height of its own the button filled the screen
             LinearLayout f = z.x.findViewWithTag("frontbar");
             if (f == null) {
                 f = new LinearLayout(c); f.setTag("frontbar"); f.setBackground(c.getResources().getDrawable(PILL, null));
@@ -168,6 +168,7 @@ public final class Front {
                 int gap = Math.round(10 * c.getResources().getDisplayMetrics().density);
                 p.topMargin = p.bottomMargin = gap;                              // as high as the app's bar, 48 dp, so that it sits in the same place
                 z.x.addView(f, p);
+                z.x.getViewTreeObserver().addOnPreDrawListener(() -> { rotate(z); return true; });
             }
             boolean pro = Modes.pro(module), rec = recording();
             b.setVisibility(pro && !on && !rec ? VISIBLE : GONE);
@@ -187,20 +188,25 @@ public final class Front {
         } catch (Throwable t) { Log.w(TAG, "front width", t); return w; }
     }
 
-    public static void rotate(a z, int degrees) {
+    /**
+     * Before each frame: the button and the lenses stand like the app's own first lens button, also while that one turns. Their angle is not stored here:
+     * the app does not report it when the camera opens upright, and a stored one from the last time then stayed 90 degrees off.
+     */
+    private static void rotate(a z) {
         try {
-            angle = degrees;
+            View own = z.r[0].p0; if (own == null) return;
+            float r = own.getRotation();
             for (ViewGroup g : new ViewGroup[] {z.B, z.x.findViewWithTag("frontbar")})
-                if (g != null) for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i) instanceof Cell) g.getChildAt(i).setRotation(-degrees);
+                if (g != null) for (int i = 0; i < g.getChildCount(); i++) { View v = g.getChildAt(i); if (v instanceof Cell && v.getRotation() != r) v.setRotation(r); }
         } catch (Throwable t) { Log.w(TAG, "front rotate", t); }
     }
 
     private static View down;
     private static boolean in(View v, MotionEvent e) {
         if (v == null || !v.isShown()) return false;
-        int[] at = new int[2]; v.getLocationOnScreen(at);
-        float x = e.getX() - (angle == 180 || angle == 270 ? at[0] - v.getWidth() : at[0]), y = e.getY() - at[1];
-        return x >= 0 && x < v.getWidth() && Math.abs(y - (angle % 180 == 0 ? v.getHeight() / 2f : 0)) < v.getHeight();
+        int[] at = new int[2]; ((View) v.getParent()).getLocationOnScreen(at);    // the bar itself never turns
+        float x = e.getX() - at[0] - v.getLeft(), y = e.getY() - at[1] - v.getTop();
+        return x >= 0 && x < v.getWidth() && Math.abs(y - v.getHeight() / 2f) < v.getHeight();
     }
     /** A touch on the zoom bar (screen coordinates). True: it was for the front camera's part. */
     public static boolean touch(a z, MotionEvent e) {
