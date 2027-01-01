@@ -39,6 +39,7 @@ public final class Pro {
 
     /** DNG levels: 10-bit data never exceeds 1023, 14-bit data has its black level at 1024. */
     public static CameraCharacteristics dng(RawPhotoStorageBundle raw, CameraCharacteristics c, CaptureResult r) {
+        gain(r);
         try {
             byte[] d = raw.J();
             int max = 0;
@@ -58,6 +59,27 @@ public final class Pro {
             rs.invoke(rn, CaptureResult.SENSOR_DYNAMIC_BLACK_LEVEL, new float[] {BLACK, BLACK, BLACK, BLACK});
             return n;
         } catch (Throwable t) { Log.w(TAG, "dng", t); return c; }
+    }
+
+    /**
+     * Android writes the DNG's BaselineExposure as log2(boost / 100) and one of its two ISO fields from vivo's own tag. For 50 MP frames of the front
+     * camera (High Resolution, and the summed 12.5 MP photo) the driver reports a boost of 0, and with manual ISO also 0 in that tag. The DNG then had
+     * -21474836 stops, and Lightroom showed it black. The boost is the gain above what the sensor does, which is ISO 3225 on the front
+     * (read from the 12.5 MP photos, where the driver reports it).
+     */
+    private static final int FRONT_MAX = 3225;
+    private static final CaptureResult.Key<Integer> PRO_ISO = new CaptureResult.Key<>("vivo.feedback.proModeSensitivity", Integer.class);   // declared as an integer, holds the bits of a float
+    private static void gain(CaptureResult r) {
+        try {
+            Integer boost = r.get(CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST), iso = r.get(CaptureResult.SENSOR_SENSITIVITY);
+            Integer pro = null; try { pro = r.get(PRO_ISO); } catch (Throwable t) { Log.w(TAG, "dng iso", t); }
+            int b = boost != null && boost > 0 ? boost : Math.max(100, iso == null ? 100 : Math.round(iso * 100f / FRONT_MAX));
+            Log.i(TAG, "dng boost " + boost + " to " + b + ", ISO " + iso + ", pro ISO " + (pro == null ? "none" : Float.intBitsToFloat(pro)));
+            Object n = ReflectUtil.getField("android.hardware.camera2.CaptureResult", r, "mResults");
+            Method set = ReflectUtil.getPublicMethod(Class.forName("android.hardware.camera2.impl.CameraMetadataNative"), "set", CaptureResult.Key.class, Object.class);
+            if (boost == null || boost != b) set.invoke(n, CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST, b);
+            if (pro != null && Float.intBitsToFloat(pro) < 1 && iso != null) set.invoke(n, PRO_ISO, Float.floatToIntBits(iso));
+        } catch (Throwable t) { Log.w(TAG, "dng gain", t); }
     }
 
     public static void rawMenu(UIListPreference p) {

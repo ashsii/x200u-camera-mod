@@ -2,8 +2,8 @@
 
 A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
 
-**Last updated:** 2026-12-27 05:14 AEDT
-**State:** installed and tested on the phone: all 31 files, app 2d8dcba0 (84 hooks, since 05:05; the new part is the page "Audio", goal 20), `com.qti.chi.override.so` 91bedd96 (since 03:34). **The page "Audio" for Pro video works** (goal 20): locked level, wind noise reduction on or off, equalizer with automatic total volume, about 0.3 % of one CPU core. Not tested: real wind, loud sound. See [Audio page](#audio-page) and the [results](#audio-page-2026-12-27-0443-to-0512).
+**Last updated:** 2027-01-01 20:57 AEDT
+**State:** installed and tested on the phone: all 31 files, app e043472d (84 hooks, since 2027-01-01, 20:54), `com.qti.chi.override.so` 91bedd96 (since 2026-12-27, 03:34). **RAW photos of the front camera that were black in Lightroom are fixed** (goal 21), and the 6 affected photos on the phone are repaired, see [Black front photos](#black-front-photos-in-lightroom). **The page "Audio" for Pro video works** (goal 20): locked level, wind noise reduction on or off, equalizer with automatic total volume, about 0.3 % of one CPU core. Not tested: real wind, loud sound. See [Audio page](#audio-page) and the [results](#audio-page-2026-12-27-0443-to-0512).
 
 ## Contents
 
@@ -42,6 +42,7 @@ What the user asked for, in order:
 18. A setting for photo mode: a tap on the flash button either opens vivo's menu with the flash options, or switches between "always on" and off with one tap (asked with goal 17).
 19. In Flash mode the white also covers the app's top bar and starts a few pixels below Android's status bar. The area below the picture is darker, about as bright as the picture under its white layer (asked on 2026-12-27, about 04:16).
 20. A settings page for sound: a level that is set there and locks the "Audio level" bar of Pro video, a switch for wind noise reduction, and a simple equalizer that changes the recorded sound and lowers the total volume by itself so that it cannot clip. The equalizer must not cost performance (asked on 2026-12-27, about 04:30). Later: a level that follows how loud the surroundings are.
+21. RAW photos from the front camera must not be black in Lightroom (reported on 2027-01-01, with selfies from 2026-12-30 as the example).
 
 DCG (dual conversion gain) means the sensor reads each pixel at two gains and merges them. The result has 14 bits instead of 10, which adds four stops of highlight range.
 
@@ -160,6 +161,7 @@ The format menu in Pro photo shows RAW+JPG, RAW and JPG. SuperRAW is gone. "RAW"
 - [x] Red border while recording, with a switch (goal 13).
 - [x] Front camera in Pro photo and Pro video (goal 14), see [Front camera](#front-camera).
 - [ ] Front camera, not tested: daylight and bright highlights in LOG (the 2 stops of room are only calculated), 50 fps, 25 fps at 4K, a photo while recording, the phone held sideways, faces.
+- [x] Front RAW photos black in Lightroom (goal 21). Not tested: daylight with automatic shutter.
 - [ ] Front camera, small jobs: add the plain 12.5 MP case to `test_sort.c`, then remove `test_copy.py`. Measure how much of a photo the open gate video covers.
 - [ ] Front camera in LOG: black is 5 of 255 lower than on 35 mm (LUT off 19 against 24, LUT on 8 against 10).
 - [x] Open gate on the front camera, 24 to 30 fps (goal 15). 60 fps open gate is not possible, the sensor has no such mode.
@@ -415,6 +417,14 @@ It is light only: nothing of it is in the photo or video. vivo's own front flash
 **Place of the bar.** vivo's lens bar is 48 dp high and aligned to the bottom, the front camera's was 28 dp and sat 22 pixels lower. It now has 10 dp of space above and below.
 
 **Crash at start on the front camera (2026-12-27, 03:17).** The same list also made the app start on the rear camera whenever the front one had been used last. With Pro in the list the app now starts on the front, and crashed 4 of 4 times (`NullPointerException` in `BaseZoomModelImpl.supportZoom`, no zoom range). Cause, from the code: at a start in Pro video with LOG on, `doGetCameraTypeByIntent` returns the ultrawide lens ("Wide") if the default lens is 0.6x, which is fixed for this phone, and does not check the facing. The front camera only has "Master", so there is no zoom range for it. Fix: `Front.lens()` in `VivoCharacteristicsManager.getCameraIdInfo`, where every camera entry is made, always gives the front camera "Master" in Pro. Log line: `front lens instead of Wide`. Tested 03:30: the app starts on the front in Pro video with LOG on, no crash, log line present.
+
+#### Black front photos in Lightroom
+
+Reported on 2027-01-01. Every DNG made from a 50 MP frame of the front camera was affected: the summed 12-bit photos up to ISO 500, and High Resolution at any ISO. The picture data was right. 12.5 MP photos above ISO 500 and all rear photos were fine, so it happened only in good light or in High Resolution.
+
+- **Cause.** Android writes the field BaselineExposure as log2(`postRawSensitivityBoost` / 100) (`libandroid_runtime.so`, 0x2ac0c4). vivo's driver reports a boost of 0 for these frames, which gave -21474836.48 stops. Lightroom multiplies by that, so no slider helps. Culling Room shows the photos, so it evidently does not use the field. The mod asks for these frames, and its tests before 2027-01-01 never looked at this field.
+- **Fix.** `Pro.gain()` in [Pro.java](app/src/x200ucameramod/Pro.java) corrects the capture data before the DNG is written. A boost of 0 becomes ISO / 3225 x 100, at least 100. 3225 is the highest ISO the front sensor does by itself, read from the 16 normal front photos on the phone (ISO 478 to 24000, all within 0.01 stops). One of the two ISO fields was 0 as well with manual ISO or shutter (`vivo.feedback.proModeSensitivity`, an integer that holds the bits of a float). It now gets the real ISO. The EXIF ISO was always right.
+- **Older photos.** [dngfix.py](scripts/dngfix.py) repairs them: it sets the field to 0 and changes nothing else. That is right for the summed photos up to about ISO 500. A High Resolution photo at high ISO then opens, but darker than it should.
 
 ### High Resolution photos
 
@@ -733,6 +743,8 @@ bash deploy.sh          # copy driver files, audio.sh, mount.sh and targets.txt 
 | `scripts/noisetex.py <dng> <video>...` | Noise texture of videos against an unfiltered RAW photo |
 | `scripts/tintcmp.py <High Resolution.png> <screenshot.png>...` | Colour of a preview against the High Resolution preview of the same scene, for four brightness groups (1.00 = same) |
 | `scripts/tint.py`, `scripts/patch_wb.py` | Colour of screenshots and JPGs by brightness, and at fixed places of the test scene |
+| `scripts/dnglev.py <dng>...` | Size, levels, ISO, BaselineExposure and data range of DNG files. Run it on every new kind of RAW photo: it marks a broken BaselineExposure |
+| `scripts/dngfix.py [--check] <dng or folder>...` | Finds and repairs front DNGs that are black in Lightroom (taken before 2027-01-01) |
 | `scripts/dngblack.py <dng>...` | Black level per colour, levels and white balance of DNG files |
 | `scripts/tunemod.py`, `scripts/blacktab.py` | Versions of a module in a tuning file, and the black level per sensor mode and gain |
 | `scripts/strs.py` | Text search in program files |
@@ -740,6 +752,25 @@ bash deploy.sh          # copy driver files, audio.sh, mount.sh and targets.txt 
 `hr.sh` also has `res def` and `res hr` (switch the resolution and check with the sensor mode that it took), `wbset` and `wbset auto` (fixed white balance and back) and `lens 14`, `35` or `85`.
 
 ## Test results
+
+### Black front photos, 2027-01-01, 20:38 to 20:57
+
+App e043472d (before it b865c6b9 and 1d18b35a, which already fixed the brightness but not the second ISO field). Brightness from Photoshop 2026, which uses the same RAW engine as Lightroom, 0 to 255. Lightroom itself was not opened.
+
+| Test | Result |
+|---|---|
+| all DNGs on the phone since 2026-12-25 (336 readable) | broken: 6 of 6 summed front photos (5 from 2026-12-30, 19:20, 1 from 2026-12-31, 20:08). Broken among the other 330: none |
+| my own front test photos of 2026-12-26 and 27 (on the PC) | all 50 MP and summed ones broken, except one faulty test shot (fhr). 12.5 MP ones fine |
+| 192006 and 200845 in Photoshop, original | mean 0.0, brightest 0 |
+| the same, repaired | mean 133.0 and 56.4, brightest 255 |
+| new, ISO 200 by hand, summed | driver boost 0, now 100. BaselineExposure 0.00, both ISO fields 200. Photoshop mean 76.1 |
+| new, automatic ISO with 4 s shutter, summed (ISO 140) | 0.00, ISO 140 |
+| new, High Resolution, automatic, ISO 11866 | boost 0, now 368. BaselineExposure 1.87. Photoshop mean 128.3 |
+| new, 12.5 MP, automatic, ISO 12998, same scene | boost 406 from the driver, unchanged. 2.02. Photoshop mean 131.3 |
+| new, rear 35 mm, ISO 12800 | boost 1600, unchanged, 3.99 |
+| crash records | none new |
+
+Not tested: a selfie in daylight with automatic shutter, RAW+JPG with this build, 14 and 85 mm with this build (the change does nothing when the driver reports a boost).
 
 ### Audio page, 2026-12-27, 04:43 to 05:12
 
@@ -1290,6 +1321,7 @@ The first column comes from other clips with the same settings than the last two
 
 Newest first. Times are AEDT on 2026-12-25, unless a date is given.
 
+- **2027-01-01 20:38 to 20:57** The user reported front RAW photos that are black in Lightroom (goal 21). Cause found in the header field BaselineExposure, fixed in `Pro.java`, app e043472d installed at 20:54 (31 of 31 files mounted). Results in [Black front photos](#black-front-photos-2027-01-01-2038-to-2057). The user's 6 broken photos were corrected in place on the phone (one byte each, dates kept, checked against the PC copies by SHA-256); the originals are in `bitdepth/black/orig`. New tools `scripts/dngfix.py` and `scripts/dnglev.py`. 13 test photos deleted (17,042 files in the camera folder, as before), camera settings put back from `/data/adb/x200u-camera-mod/debug/prefs_0101`, the older copy `prefs_0420` deleted. Not committed.
 - **2026-12-27 05:14 to 05:14** Checked this log at the question of the user; it was not fully up to date. Corrected: "What works" and "Limits" had nothing about the Audio page, the position of the red border switch was old, two history entries stood above the first line of this section, the time at the top was ahead of the clock, and some audio results were worded more surely than measured. On the phone only read: 31 of 31 files mounted, app 2d8dcba0. Nothing committed since 81526e9.
 - **2026-12-27 04:43 to 05:13** Page "Audio" (goal 20) built, installed and tested, all numbers in [Audio page, 2026-12-27](#audio-page-2026-12-27-0443-to-0512). Builds on the way: c416a895, dfc0bb9d (header like the app's pages), one with the right switch colours, 93ec3366 (real filter shapes), 2d8dcba0 (writes the sound file again at each app start, installed 05:05). New part `audio` in `mount.sh`, 31 files. All test clips deleted (17,543 files in the camera folder as before), camera settings put back from the copy of 04:34, that copy and my temporary files deleted.
 - **2026-12-27 04:30 to 04:43** Found out how the sound file is read and what its numbers mean, with test clips in Pro video. Playing a test signal into the recording software did not work, so room noise was used. A patched `libvivoozo_new.so` that forces a new start of the software was mounted for a short time, then dropped because a change of the recording mode does the same. `audioserver` was restarted for this. Stock library back since then (7f47bee7).
