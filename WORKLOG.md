@@ -2,15 +2,14 @@
 
 A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
 
-**Last updated:** 2027-01-01, 22:28 AEDT
+**Last updated:** 2027-01-01, 22:45 AEDT
 
 **State:**
 
 - **On the phone:** all 31 files, installed and tested. App 898c541c (114 hooks, since 2027-01-01, 22:22), `com.qti.chi.override.so` 91bedd96 (since 2026-12-27, 03:34).
-- **Latest change:** new layout in all modes with a 4:3 picture, photo and video, front and rear (goals 23 and 24). The picture starts right below the top bar. The exposure settings, their dials and the zoom bar stand in the black space below the picture, and nothing moves onto the picture when a recording starts. For this the shutter button now stands 60 dp lower. See [Layout of the 4:3 modes](#layout-of-the-43-modes) and [the results](#layout-of-the-43-modes-2027-01-01-2145-to-2224).
-- **Also fixed:** in 8K a tap in the middle of the picture switched to the front camera. See [Faults fixed on the front camera](#faults-fixed-on-the-front-camera).
-- **Also in this build, not tested:** a switch "Back camera flash always starts off", made by another Claude session at the same time. That session adds its own section and tests.
-- **Not tested:** really tilting the phone (only simulated), 240 fps, 1080p, 35 mm, histogram and waveform. More under [Not tested](#not-tested).
+- **Latest change:** the switch "Back camera flash always starts off" (goal 25), on by default. The rear flash then also goes off each time the camera is left or started. See [how it works](#back-camera-flash-always-starts-off) and [the results](#back-camera-flash-always-starts-off-2027-01-01-2226-to-2239): all tests passed, in photo and video, with the switch on and off.
+- **Found while testing, not fixed:** the app can crash after "Restore defaults" on the front camera. See [To do](#to-do).
+- **Not tested:** switching the screen off, leaving during a recording.
 
 ## Contents
 
@@ -86,6 +85,7 @@ What the user asked for, in order. "Not noted" means that the log has no time fo
 | 22 | The icon of the front camera must always have the same direction as the rest of the controls. | 2027-01-01, after 21:08 | done, [Faults fixed](#faults-fixed-on-the-front-camera) |
 | 23 | In open gate video the controls around the picture must line up with the 4:3 picture, for example the recording time and the exposure settings after tapping record. | 2027-01-01, about 21:34 | done, by the layout of goal 24, [Layout of the 4:3 modes](#layout-of-the-43-modes) |
 | 24 | In all open gate modes, photo and video: the picture closer to the top bar, and shutter speed, ISO and the other settings in the bottom bar, not on the picture. | 2027-01-01, about 21:50 | done, [Layout of the 4:3 modes](#layout-of-the-43-modes) |
+| 25 | The flash of the back cameras always starts off, with a setting: always off first, or the behaviour as it was. Back cameras only, the front stays as it is. | 2027-01-01, about 21:45, corrected from front to back about 21:57 | done, [Back camera flash always starts off](#back-camera-flash-always-starts-off) |
 
 ## Turning it on and off
 
@@ -160,6 +160,7 @@ All settings are in Settings, Pro features, unless stated.
 | [Front camera](#front-camera) | Button left of 0.6 in the zoom bar. EV, shutter, ISO, focus, white balance, metering, LOG and flash are separate from the rear cameras and separate for photo and video | own line under "Default video quality" |
 | [Flash with RAW](#flash-with-raw) | The flash works with RAW in Pro photo | always on |
 | [Flash off after every switch](#flash-off-after-every-switch) | Every switch between photo and video or between front and rear turns the flash off | always on |
+| [Back camera flash always starts off](#back-camera-flash-always-starts-off) | The rear flash also goes off each time the camera is left or started, in photo and video | "Back camera flash always starts off", on by default |
 | [One-tap flash](#one-tap-flash-in-photo-mode) | On the rear in Pro photo the flash button switches the steady light with one tap, instead of opening vivo's menu | "One-tap flash in photo mode", off by default |
 | [Flash mode](#flash-mode-on-the-front) | On the front camera the flash button switches a light screen at full brightness, dark only in the strip with the status bar | the flash button |
 | [Red border](#red-border-while-recording) | While any video records, a red border runs around the picture on the screen. It is not in the video | "Red border while recording", on by default |
@@ -223,6 +224,9 @@ All settings are in Settings, Pro features, unless stated.
 - [ ] **Front camera in LOG:** black is 5 of 255 lower than on 35 mm (LUT off 19 against 24, LUT on 8 against 10).
 - [ ] **Front camera, open gate:** measure how much of a photo the video covers.
 - [ ] **Front camera, test script:** add the plain 12.5 MP case to `test_sort.c`, then remove `test_copy.py`.
+- [ ] **Crash after "Restore defaults" on the front camera** (found 2027-01-01, 22:34 and 22:36). About 5 s after a switch from front to rear that follows "Restore defaults", vivo's timer for opening a camera fires and the app crashes: `NullPointerException` in `BaseZoomModelImpl.supportZoom`, no zoom range for the lens. 2 of 2 times when the app then stayed on the rear for 5 s. With the user's settings, without "Restore defaults", it did not crash (1 switch, 7.5 s on the rear). The same place as the earlier [crash at start](#faults-fixed-on-the-front-camera). No flash code in the stack. App log: `bitdepth/restore_front_crash.txt`.
+- [ ] **Front screen light after "Restore defaults"** (found 2027-01-01, 22:34). On the front vivo's own light (a bright frame around an oval picture) is then on while the flash button says off, because vivo's front flash value is empty until the next switch.
+- [ ] **Test scripts:** `go` and the filter of `ui` from [lab.sh](scripts/lab.sh) do not work after loading [front.sh](scripts/front.sh), because `hr.sh` has its own `ui` without a filter. `go` then taps the wrong place.
 - [ ] **Audio page, small flaw:** the text of the row "Audio" sits 22 pixels further right than the rows around it.
 
 ### Not tested
@@ -232,7 +236,7 @@ All settings are in Settings, Pro features, unless stated.
 - [ ] **Front camera:** daylight and bright highlights in LOG (the 2 stops of room are only calculated), 50 fps, 25 fps at 4K, a photo while recording, the phone held sideways, faces.
 - [ ] **Direction of the front button** (goal 22): the phone really tilted, and the camera opened from the lock screen while the phone is locked. Tested only with a simulated tilt and the lock screen camera started while unlocked.
 - [ ] **Flash mode:** light in the lens with a screen protector.
-- [ ] **One-tap flash:** that "Restore defaults" turns it off.
+- [ ] **Back camera flash always starts off** (goal 25): screen off, leaving during a recording with the light on, the camera opened from the lock screen, "Turn on" from the menu.
 - [ ] **Audio page:** real wind, loud sound, external microphones, the front camera against a front clip without equalizer.
 - [ ] **High Resolution:** hand-held photos, daylight, burst, bracketing, interval shooting, teleconverter.
 - [ ] **Format RAW:** the camera opened from the lock screen, the telephoto extender, a full memory, bracketing and interval shooting in High Resolution.
@@ -265,7 +269,8 @@ All settings are in Settings, Pro features, unless stated.
 - [x] Open gate on the front camera, 24 to 30 fps (goal 15). 60 fps open gate is not possible, the sensor has no such mode.
 - [x] Separate default video quality for the front camera (goal 16).
 - [x] Flash back to off when switching mode or camera (goal 17).
-- [x] Setting for the flash button in Pro photo: menu or one tap (goal 18).
+- [x] Setting for the flash button in Pro photo: menu or one tap (goal 18). "Restore defaults" turns it off (tested 2027-01-01).
+- [x] Back camera flash always starts off, with a switch (goal 25).
 - [x] Flash mode: white over the top bar up to just below the status bar, and a darker area around the picture (goal 19).
 - [x] Page "Audio": locked level, wind noise reduction, equalizer with automatic total volume (goal 20).
 - [x] Front RAW photos black in Lightroom (goal 21).
@@ -282,7 +287,7 @@ Only what is in the mod now. Experiments and removed parts are in [Tried and not
 | File | Change | Made by |
 |---|---|---|
 | **App** | | |
-| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, formats RAW+JPG and RAW, red border while recording, only Pro mode, front camera with Flash mode and its own default video quality, flash off after a switch, one-tap flash, page "Audio", right brightness field in front DNGs, picture up and controls below it in the 4:3 modes | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Raw.java](app/src/x200ucameramod/Raw.java), [Border.java](app/src/x200ucameramod/Border.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java), [Front.java](app/src/x200ucameramod/Front.java), [Gate.java](app/src/x200ucameramod/Gate.java), [Flash.java](app/src/x200ucameramod/Flash.java), [Audio.java](app/src/x200ucameramod/Audio.java), [AudioPage.java](app/src/x200ucameramod/AudioPage.java) |
+| `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, formats RAW+JPG and RAW, red border while recording, only Pro mode, front camera with Flash mode and its own default video quality, flash off after a switch, one-tap flash, back camera flash always starts off, page "Audio", right brightness field in front DNGs, picture up and controls below it in the 4:3 modes | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Raw.java](app/src/x200ucameramod/Raw.java), [Border.java](app/src/x200ucameramod/Border.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java), [Front.java](app/src/x200ucameramod/Front.java), [Gate.java](app/src/x200ucameramod/Gate.java), [Flash.java](app/src/x200ucameramod/Flash.java), [Audio.java](app/src/x200ucameramod/Audio.java), [AudioPage.java](app/src/x200ucameramod/AudioPage.java) |
 | **14-bit modes** | | |
 | `com.qti.sensormodule.*.bin` (5) | 14-bit modes made full 4:3, plus the added copies with normal gain limits | [sensor_43.py](driver/sensor_43.py), then [plain_modes.py](driver/plain_modes.py) |
 | `PD2454.json` | Pro photo and Pro video choose the added modes. High Resolution keeps the stock mode on all lenses. The front camera keeps vivo's 10-bit modes | [patch_selector.py](selector/patch_selector.py) |
@@ -566,8 +571,19 @@ The picture stands right below the top bar. Zoom bar, exposure settings and thei
 Stock remembers the flash separately for photo and video and for front and rear, and its first value in photo is "Auto". Now every switch between Pro photo and Pro video, or between front and rear, sets it to off.
 
 - Place: `SettingGroupsManager.onCameraModuleChange`, which runs after the new mode is set and before the app applies its settings. So the flash should not light up for a moment first. `Flash.switched()` writes "0" to `pref_camera_flashmode_key` and `pref_camera_video_flashmode_key` for front and rear, lets both reload, and turns the white screen of the front camera off.
-- Changing between 14, 35 and 85 mm, or leaving the app and coming back, is not a switch and keeps the flash. The white screen is never stored, so it is also off after the app was closed completely.
+- Changing between 14, 35 and 85 mm, or leaving the app and coming back, is not a switch. What the rear flash does then is decided by [the next setting](#back-camera-flash-always-starts-off). The white screen of the front stays on after leaving and coming back. It is never stored, so it is also off after the app was closed completely.
 - Log line: `flash off, <before> to <after>`.
+
+#### Back camera flash always starts off
+
+**Goal:** 25, built and tested on 2027-01-01. **Code:** `Flash.pause()` and `Flash.switched()` in [Flash.java](app/src/x200ucameramod/Flash.java). **Setting:** "Back camera flash always starts off" on the Pro features page, below "One-tap flash in photo mode". Saved as `rear_flash_off_first` in `x200u_camera_mod_iq.xml`, on by default. "Restore defaults" turns it on. **Tests:** [2027-01-01](#back-camera-flash-always-starts-off-2027-01-01-2226-to-2239).
+
+- On: the rear flash goes off each time the camera is left (another app, the gallery) and at each start of the app, for photo and video and for every flash value (Auto, Turn on, Always on).
+- Off: the flash only goes off [at a switch](#flash-off-after-every-switch). Otherwise vivo's app keeps the last value, also after it was closed.
+- The camera's own settings pages do not count as leaving. vivo's app turns the light off there by itself and on again afterwards.
+- Place: `CameraActivity.onPause`, over the hook that was already there (`Iq.pause`), so there is no new hook. `Flash.pause()` writes "0" into the app's storage for the rear and into the value it holds (`mValue`). It does not use `reloadValues()`, which would also drop a value that vivo forces at the moment, for example off on 85 mm.
+- If the app is killed while the light is on, `onPause` does not run. Then `switched()` writes the "0" at the next start, before the app reads its settings.
+- The front camera is not touched. Log lines: `rear flash off, camera left` and `flash off, start to <mode>`.
 
 ### Front camera
 
@@ -900,6 +916,7 @@ Tried on 2026-12-25, 20:27 to 20:38, and removed. The selection rule chose vivo'
 - **Never write to system or vendor partitions or flash anything.** The bootloader is locked and the phone could stop booting. Use bind mounts only.
 - Do not use `mount -o remount,bind,ro`. On this phone it targeted all of `/data`.
 - **Read `dumpsys media.camera` to the end.** Cutting its output short (`head`, `grep -q`, `grep -m1`) kills the camera service.
+- **A notification can pop up over the top of the screen** and take a tap meant for the flash button (happened 2027-01-01). Before a tap above y 400 check that none has arrived in the last 15 s: `notification_alert` in `logcat -b events`.
 - **Only tap when the camera app is in front.** Use `tap` and `snap` from [lab.sh](scripts/lab.sh), which check before every tap. `depth_lib.sh`, `pshot.sh` and `test_lib.sh` tap without checking.
 - Files in `/data/local/tmp` dated 01:52 belong to the KernelSU loader. Leave them.
 - Add every photo or video a test makes to `bitdepth/mine.txt`. Delete only files listed there. The camera folder holds over 17,000 of the user's own files.
@@ -1022,6 +1039,36 @@ The scripts used for tests. `scripts/` also holds smaller helpers for disassembl
 | `scripts/strs.py` | Text search in program files |
 
 ## Test results
+
+### Back camera flash always starts off, 2027-01-01, 22:26 to 22:39
+
+- **Build:** app 898c541c. Dim room, the user's settings (one-tap flash on), unless stated. "Stored" is the value in the app's settings file, "driver" is the flash mode in `dumpsys media.camera`.
+- **Crash records:** none new, 32 before and after, newest `tombstone_07`. The app itself crashed twice (22:34:38, 22:36:07), see the last rows.
+
+| Test | Result |
+|---|---|
+| On, photo, 14 mm: always on, home, back | stored 3 to 0, driver TORCH to OFF, button shows off |
+| On, photo: always on, app killed, started again | stored 3 after the kill, 0 after the start, driver OFF |
+| On, photo: always on, gallery, back | stored 0, driver OFF |
+| On, photo: always on, settings pages, back | stays on. Driver OFF while the settings are open, TORCH after |
+| On, photo: Auto from vivo's menu, home, back | stored 2 to 0, driver OFF |
+| On, video: light on, home, back | stored 3 to 0, driver OFF, button shows off |
+| On, 85 mm: always on, home, back, tap again | off after coming back, the tap turns it on again |
+| On: always on at 14 mm, to 85 mm (forced off by vivo), home, back, to 14 mm | stays off |
+| Lens change 14 to 35 mm | keeps the flash, as before |
+| Off, photo: settings closed, home and back, app killed and started | stays on each time (stored 3, TORCH) |
+| Off, video: home and back | stays on |
+| Off: photo to video | goes off, as before |
+| Front, Flash mode on, home and back | stays on, as before |
+| "Restore defaults" | the switch goes from off to on, one-tap flash goes off |
+| Front to rear about 5 s after "Restore defaults" on the front | **the app crashed**, 2 of 2 times, see [To do](#to-do) |
+| Front to rear and back with default settings, 3 times, and once with the user's settings (7.5 s) | no crash |
+
+**Side effect:** at 22:37:57 a test tap on the flash button hit a message notification of Instagram that had just appeared there. The chat was open for about 10 s. See [the rules](#rules-for-working-on-the-phone).
+
+**Cleaned up at 22:40:** no photo or video was taken (17,042 files in the camera folder, as before). App settings put back from `/data/adb/x200u-camera-mod/debug/prefs_0101d` and compared. "Restore defaults" also changes `camera_vivo_data.xml`, so that file was put back too.
+
+**Not tested:** switching the screen off (the phone could have locked), leaving during a recording, the lock screen camera, "Turn on" from the menu.
 
 ### Layout of the 4:3 modes, 2027-01-01, 21:45 to 22:24
 
@@ -1672,6 +1719,8 @@ Newest first. An entry describes the state at that time, the sections above desc
 
 ### 2027-01-01
 
+- **21:50 to 22:45: Back camera flash always starts off (goal 25).** First built for the front camera by mistake of the request, corrected to the rear at 22:02. Another session worked on the layout at the same time and built and installed the app with both changes (898c541c, 22:22). Tested 22:26 to 22:39, all passed, results in [Back camera flash always starts off](#back-camera-flash-always-starts-off-2027-01-01-2226-to-2239). Found two older faults of the front camera after "Restore defaults", not fixed. The layout and the flash code were committed at 22:32 (a3a1705), this log entry is not committed.
+  - Corrected: the saved value of the LOG switches under "The user's app settings".
 - **21:35 to 22:28: Layout of the 4:3 modes (goals 23 and 24).**
   - Cause of the misplaced controls: the app places the controls of Pro video from the 16:9 picture, because stock Pro video is never 4:3.
   - First build be55fa45 (21:45, 97 hooks): kept the controls inside the 4:3 picture. Worked, but the user then asked for the opposite: picture up, controls off the picture. Replaced.
@@ -1873,7 +1922,7 @@ Newest first, by the start of their SHA-256. Builds before 2026-12-26, 16:43 and
 
 | Build | Time | Hooks | What changed |
 |---|---|---|---|
-| **898c541c** | 2027-01-01, installed 22:22 | 114 | front button no longer over the whole height in 8K. Also contains the untested flash setting of another session. **On the phone now** |
+| **898c541c** | 2027-01-01, installed 22:22 | 114 | front button no longer over the whole height in 8K. Also contains the back camera flash setting (goal 25). **On the phone now** |
 | 7be8dadb | 2027-01-01, 22:16 to 22:18 | 116 | test build, 6073c635 with a simulated tilt. Before it 0ffda604, whose tilt had no effect |
 | 6073c635 | 2027-01-01, installed 22:08 | 114 | metering symbols higher |
 | c1f5eeff | 2027-01-01, installed 22:06 | 114 | round zoom dial below the picture, button "Filters" in the corner |
@@ -1910,13 +1959,13 @@ Newest first, by the start of their SHA-256. Builds before 2026-12-26, 16:43 and
 
 ## The user's app settings
 
-Read from the copy of 2026-12-27, 04:20, put back at 04:27. On 2027-01-01 the settings were saved and put back again three times (the last copy is `bitdepth/prefs_0101c`), but only the first row of this list was read again. When putting settings back, stop the app, check with `pidof` that it is gone, and compare the values after the next start. The settings from before all testing are in `bitdepth/prefs-before.xml`.
+Read from the copy of 2026-12-27, 04:20, put back at 04:27. On 2027-01-01 the settings were saved and put back again four times (the last copy is `/data/adb/x200u-camera-mod/debug/prefs_0101d`), but only the first row and the LOG switches were read again. When putting settings back, stop the app, check with `pidof` that it is gone, and compare the values after the next start. The settings from before all testing are in `bitdepth/prefs-before.xml`.
 
 | Setting | Value |
 |---|---|
 | The app opens | on the rear camera in Pro photo, 14 mm (read on 2027-01-01 from `prefs_0101b`) |
 | Pro photo | RAW (only the DNG), default resolution, automatic ISO, shutter and white balance, EV -0.7 on the rear and 0 on the front, flash off, one-tap flash on |
 | Pro video | LOG and LUT on for front and rear, automatic ISO and shutter, EV 0, default quality 4K 60 fps on the rear and 4K 30 fps on the front |
-| LOG switches | all processing steps off except noise reduction within a frame (saved value 1011111) |
+| LOG switches | all processing steps off except sharpening and vignette correction (saved value 1111001, read on 2027-01-01) |
 | Stabilisation | optical on, digital off |
 | Sound of the shutter | off |
