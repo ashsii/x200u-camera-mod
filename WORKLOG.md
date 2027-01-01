@@ -2,14 +2,13 @@
 
 A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
 
-**Last updated:** 2027-01-01, 22:45 AEDT
+**Last updated:** 2027-01-02, 02:03 AEDT
 
 **State:**
 
-- **On the phone:** all 31 files, installed and tested. App 898c541c (114 hooks, since 2027-01-01, 22:22), `com.qti.chi.override.so` 91bedd96 (since 2026-12-27, 03:34).
-- **Latest change:** the switch "Back camera flash always starts off" (goal 25), on by default. The rear flash then also goes off each time the camera is left or started. See [how it works](#back-camera-flash-always-starts-off) and [the results](#back-camera-flash-always-starts-off-2027-01-01-2226-to-2239): all tests passed, in photo and video, with the switch on and off.
-- **Found while testing, not fixed:** the app can crash after "Restore defaults" on the front camera. See [To do](#to-do).
-- **Not tested:** switching the screen off, leaving during a recording.
+- **On the phone:** all 31 files, installed and tested. App 898c541c (114 hooks, since 2027-01-01, 22:22), `com.qti.chi.override.so` 91bedd96 (since 2026-12-27, 03:34). New since 2027-01-02, 02:00: the two sensor files for 85 mm, 5d808f73 and 986e6187 (`_cnc`).
+- **Latest work:** 85 mm now records real 60 fps in 4:3 (goal 26), 60.00 instead of 58.5 fps, with LOG on and off. It reads 3024 rows instead of 3072, also at 50 fps. In LOG the video is enlarged by 1.6 % to stay 4080x3072, which softens only the finest detail. See [85 mm at 60 fps in 4:3](#85-mm-at-60-fps-in-43) and the [test results](#85-mm-at-60-fps-with-3024-rows-2027-01-02-0143-to-0201).
+- **Not tested:** daylight, moving subjects and following focus, 1080p at 50/60 fps, other zoom levels than 3.7x, clips longer than 20 s, the telephoto extender.
 
 ## Contents
 
@@ -86,6 +85,7 @@ What the user asked for, in order. "Not noted" means that the log has no time fo
 | 23 | In open gate video the controls around the picture must line up with the 4:3 picture, for example the recording time and the exposure settings after tapping record. | 2027-01-01, about 21:34 | done, by the layout of goal 24, [Layout of the 4:3 modes](#layout-of-the-43-modes) |
 | 24 | In all open gate modes, photo and video: the picture closer to the top bar, and shutter speed, ISO and the other settings in the bottom bar, not on the picture. | 2027-01-01, about 21:50 | done, [Layout of the 4:3 modes](#layout-of-the-43-modes) |
 | 25 | The flash of the back cameras always starts off, with a setting: always off first, or the behaviour as it was. Back cameras only, the front stays as it is. | 2027-01-01, about 21:45, corrected from front to back about 21:57 | done, [Back camera flash always starts off](#back-camera-flash-always-starts-off) |
+| 26 | 85 mm at 60 fps in 4:3 must really reach 60 fps, steadily. A tiny bit less picture height is fine, 14 bits and quality must stay. | 2027-01-01, with the smaller height agreed on 2027-01-02, about 01:36 | done, [85 mm at 60 fps in 4:3](#85-mm-at-60-fps-in-43) |
 
 ## Turning it on and off
 
@@ -117,6 +117,7 @@ su -c "sh /data/adb/x200u-camera-mod/mount.sh status"  # show each file
 | Pro photo, High Resolution, JPG | as stock: 50 MP up to ISO 500, 12.5 MP above | 50 MP JPG, enlarged above ISO 500 |
 | Pro video, LOG off, 24 to 60 fps | 14-bit 4:3 | 4080x3072 (4K) or 1920x1440 (1080p), HEVC 8-bit |
 | Pro video, LOG on, 24 to 60 fps | 14-bit 4:3 | same sizes, HEVC 10-bit |
+| Pro video on 85 mm at 50 and 60 fps | 14-bit 4:3, 3024 of 3072 rows | same sizes, picture 0.4 % (LOG off) or 1.6 % (LOG on) tighter |
 | Video, Frame set to Wide (Video mode is off since 2026-12-26, 17:00, so this can no longer be opened) | 10-bit, as stock | 4080x3072 or 1920x1440, 4:3 but cropped, see [Limits](#limits) |
 
 ### Formats of the front camera
@@ -196,7 +197,7 @@ All settings are in Settings, Pro features, unless stated.
   | with stabilisation, 22:10, all processing off | 1 |
   | stock | 0, but its frame is a third smaller |
 
-- **85 mm at 60 fps** records at 58.5 fps in 4:3. The sensor cannot read 3072 rows faster. A faster row timing was tried and did not help.
+- **85 mm at 50 and 60 fps** reads 3024 of 3072 rows, because the sensor cannot reach 60 fps with all of them (59.38 at most). In LOG the picture is 1.6 % tighter on all sides together and the finest detail a little softer, see [85 mm at 60 fps in 4:3](#85-mm-at-60-fps-in-43).
 - **LOG switches:** they act only in Pro video LOG. Distortion correction only exists with Digital stabilization on. "Noise reduction across frames" off alone gives a smoother picture, because the filter within frames gets stronger, so turn both off for real grain. The stock switch "Video noise reduction" stays greyed out in LOG and has no part in this.
 - **LOG switches, not covered:** colour fringe correction and colour noise clean-up still run in LOG and have no switch.
 - **Stabilisation switches:** "Optical stabilization" acts in Pro video only. "Digital stabilization" is vivo's own "Video stabilization" with a new name. On stock there is one switch for both, so optical is off whenever it is off.
@@ -229,8 +230,12 @@ All settings are in Settings, Pro features, unless stated.
 - [ ] **Test scripts:** `go` and the filter of `ui` from [lab.sh](scripts/lab.sh) do not work after loading [front.sh](scripts/front.sh), because `hr.sh` has its own `ui` without a filter. `go` then taps the wrong place.
 - [ ] **Audio page, small flaw:** the text of the row "Audio" sits 22 pixels further right than the rows around it.
 
+- [ ] **85 mm autofocus in LOG got stuck once** (2027-01-02, 01:53, still with the old sensor files). After several taps in the dark the lens stayed near infinity and the phone reported "focused" on a blurred photo 40 cm away, with and without the light. After switching LOG off and on it focused normally. Not seen again, cause not searched.
+- [ ] **`swapin` in [exp.sh](scripts/exp.sh) can empty a file of the mod.** When the copy to the phone fails, it still overwrites the file in `/data/adb/x200u-camera-mod`. This happened on 2027-01-01, 23:07 (put back at once, the camera never used the empty file). [hp9.sh](scripts/hp9.sh) checks the copy first.
+
 ### Not tested
 
+- [ ] **85 mm at 60 fps** (goal 26): daylight, moving subjects and following focus, 1080p, other zoom levels, clips longer than 20 s.
 - [ ] **Layout of the 4:3 modes** (goal 24): the phone really tilted, 240 fps, 1080p, 35 mm, histogram and waveform, interval shooting, bracketing.
 - [ ] **Front RAW photos** (goal 21): daylight with automatic shutter.
 - [ ] **Front camera:** daylight and bright highlights in LOG (the 2 stops of room are only calculated), 50 fps, 25 fps at 4K, a photo while recording, the phone held sideways, faces.
@@ -247,6 +252,8 @@ All settings are in Settings, Pro features, unless stated.
 
 ### On hold or for later
 
+- [ ] **85 mm at 50/60 fps in LOG without the enlargement:** save the video as 4032x3024, so that every pixel of the sensor stays one pixel. The app would need its own size for this lens and these frame rates. Offered to the user on 2027-01-02.
+- [ ] **Zoom across lenses while recording in LOG** (the user asked on 2027-01-01 whether it is possible, not ordered yet). First step: a test build that uses the combined camera in LOG, at 1080p30 or 4K30, and a look at whether the driver gives a right LOG picture or crashes. Then the change of lens while recording, dropped frames, colour and brightness on both sides of the change, stabilisation, 60 fps. See [Zoom and lenses in Pro video](#zoom-and-lenses-in-pro-video-stock).
 - [ ] **A level that follows how loud the surroundings are** (asked for on 2026-12-27, goal 20). Not started. Stock has no automatic gain, see [Audio level in video](#audio-level-in-video-stock).
 - [ ] **Full-height open gate in Video "Wide".** On hold, Video mode is switched off. The next step would be to find which driver pipeline fails when video HDR is off. A smaller step: turn standard stabilisation off in Wide, which should raise the coverage from about 60 % to at most 86 % (2632 of 3072 rows). Untested idea: in `EisAddition.isBackNormalEisOn`, swap the string `pref_fish_eye_status` for `pref_video_film_format`. What was tried: [Full height in Video "Wide"](#full-height-in-video-wide).
 - [ ] **High Resolution on 85 mm with 12-bit values.** Possible, not asked for: one 200 MP shot summed to 50 MP, see [the measurements](#one-shot-with-12-bits-on-85-mm-the-200-mp-readout).
@@ -273,6 +280,7 @@ All settings are in Settings, Pro features, unless stated.
 - [x] Back camera flash always starts off, with a switch (goal 25).
 - [x] Flash mode: white over the top bar up to just below the status bar, and a darker area around the picture (goal 19).
 - [x] Page "Audio": locked level, wind noise reduction, equalizer with automatic total volume (goal 20).
+- [x] 85 mm at real 60 fps in 4:3 (goal 26).
 - [x] Front RAW photos black in Lightroom (goal 21).
 - [x] Front camera button in the same direction as the other controls (goal 22).
 
@@ -289,7 +297,7 @@ Only what is in the mod now. Experiments and removed parts are in [Tried and not
 | **App** | | |
 | `VivoCamera.apk` | Open gate sizes, 4:3 sizes in Pro video, SuperRAW removed, LOG processing switches, optical stabilisation switch, flash with RAW, formats RAW+JPG and RAW, red border while recording, only Pro mode, front camera with Flash mode and its own default video quality, flash off after a switch, one-tap flash, back camera flash always starts off, page "Audio", right brightness field in front DNGs, picture up and controls below it in the 4:3 modes | [patch.py](patch.py), [app/build.sh](app/build.sh), [Pro.java](app/src/x200ucameramod/Pro.java), [Raw.java](app/src/x200ucameramod/Raw.java), [Border.java](app/src/x200ucameramod/Border.java), [Iq.java](app/src/x200ucameramod/Iq.java), [Modes.java](app/src/x200ucameramod/Modes.java), [Front.java](app/src/x200ucameramod/Front.java), [Gate.java](app/src/x200ucameramod/Gate.java), [Flash.java](app/src/x200ucameramod/Flash.java), [Audio.java](app/src/x200ucameramod/Audio.java), [AudioPage.java](app/src/x200ucameramod/AudioPage.java) |
 | **14-bit modes** | | |
-| `com.qti.sensormodule.*.bin` (5) | 14-bit modes made full 4:3, plus the added copies with normal gain limits | [sensor_43.py](driver/sensor_43.py), then [plain_modes.py](driver/plain_modes.py) |
+| `com.qti.sensormodule.*.bin` (5) | 14-bit modes made full 4:3 (85 mm at 50/60 fps: 3024 rows), plus the added copies with normal gain limits | [sensor_43.py](driver/sensor_43.py), then [plain_modes.py](driver/plain_modes.py) |
 | `PD2454.json` | Pro photo and Pro video choose the added modes. High Resolution keeps the stock mode on all lenses. The front camera keeps vivo's 10-bit modes | [patch_selector.py](selector/patch_selector.py) |
 | `com.qti.sensor.*.so` (3) | Correct gain for the added modes | [gain_patcher.py](driver/gain_patcher.py) |
 | `com.qti.tuned.pd2454_imx06c.bin`, `..._imx06c_wide.bin` | Right black level for the added 14-bit modes on 35 and 14 mm | [black_patcher.py](driver/black_patcher.py) |
@@ -324,6 +332,67 @@ Only what is in the mod now. Experiments and removed parts are in [Tried and not
 vivo tags its 14-bit modes as DCG. That tag makes the driver expect two exposures per frame, which stalls every session except LOG. The copies are the same readout without that tag. LOG keeps the original modes.
 
 To see which mode is running: `dmesg | grep handle_res_info`. The added copies show `UPDATE 2PD`, LOG shows `DCG 2PD`, stock shows `NORMAL`.
+
+#### 85 mm at 60 fps in 4:3
+
+**Goal:** 26. **Code:** [sensor_43.py](driver/sensor_43.py). In use since 2027-01-02, 02:00. Applies to sensor modes 12 (LOG on) and 40 (LOG off), so to 50 and 60 fps. 24 to 30 fps and the other lenses keep 3072 rows.
+
+**Why 60 fps did not work with all rows**
+
+- In this mode the sensor does not make a row shorter than length 10400 (5.1917 µs). Smaller values act like 10400.
+- After the picture it always waits about 172 rows. With 3072 rows that is 3244 rows or 16.842 ms, 59.38 fps. 60 fps needs 16.667 ms.
+- The mod used row length 10560 until now: 17.090 ms, 58.5 fps.
+- An earlier attempt used row length 10164 and frame length 3274. The sensor used 10400 instead, and the longer frame then took 17.060 ms, which is the 58.6 fps noted at the time.
+
+**What it does now**
+
+- 3024 rows: 24 rows less at the top and at the bottom, 1.6 % of the height. Row length 10400, frame length 3200, 756 rows of focus data.
+- The shortest possible frame is then 16.593 ms (60.27 fps, calculated), so about 14 rows are left over at 60 fps. The user asked for this room.
+- 4032x3024 is exactly 4:3, and the first row stays on the same step of the colour and focus pattern as in vivo's modes.
+- The video stays 4080x3072. With LOG on the driver cuts the sides to match and enlarges by 1.0157 in both directions. With LOG off the picture was already scaled and gets only 0.4 % tighter.
+- The enlargement in LOG takes 14 to 26 % of the finest detail (up to about 1.5 pixels), coarser detail stays at 96 to 100 %. A plain enlargement of the old picture on the computer loses the same, so it is not the focus or the sensor.
+
+**Measurements that led to this** (2027-01-01, 23:01 to 23:21, LOG, 4K60)
+
+Clips with the old sensor files:
+
+| Set | Shutter | Frame time | Frame rate | Missing frames |
+|---|---|---|---|---|
+| 60 fps | automatic, 16.2 ms | 17.089 ms | 58.52 | 7 of 335 |
+| 60 fps | 1/125 | 17.089 ms | 58.52 | 8 in 4.7 s |
+| 50 fps | 1/125 | 20.000 ms | 50.00 | 5 in 3.7 s |
+
+So the shutter is not the cause. This was the first idea, from the exposure code of the driver, and it was wrong.
+
+Timing at the receiver, about 36 frames each. "Picture" is the time from the start to the end of the picture, good to about 0.05 ms. The frame time is exact.
+
+| Row length | Frame length in the file | Other change | Frame time | Picture | Frame rate |
+|---|---|---|---|---|---|
+| 11200 | 3152 | | 18.093 ms | 17.20 ms | 55.27 |
+| 10560 (used until 2027-01-02) | 3152 | | 17.090 ms | 16.24 ms | 58.51 |
+| 10440 | 3152 | | 16.907 ms | 16.03 ms | 59.15 |
+| **10400** | 3100 | | **16.842 ms** | 15.97 ms | **59.38** |
+| 10240 | 3232 | | 16.842 ms | 15.98 ms | 59.38 |
+| 8000 | 3232 | | 16.842 ms | 15.97 ms | 59.38 |
+| 10240 | 3256 | | 16.925 ms | 15.97 ms | 59.08 |
+| 10164 (old attempt) | 3274 | | 17.060 ms | 15.97 ms | 58.62 |
+| 8800 | 3780 | | 19.697 ms | 15.98 ms | 50.77 |
+| 10560 | 3152 | sensor clock 275 instead of 313 | 17.090 ms | 16.22 ms | 58.51 |
+| 10400 | 3251 | sensor clock 317 | 16.883 ms | 15.97 ms | 59.23 |
+| 10240 | 3260 | link clock 142 or 128 instead of 140 | 16.925 ms | 15.97 ms | 59.08 |
+| 10240 | 3260 | third clock 39 instead of 38 | 16.925 ms | 15.96 ms | 59.08 |
+| 10400 | 3212 | register 2001:8190 at 3038 or 2616 | 16.842 ms | 15.96 ms | 59.38 |
+
+- The sensor receives the clock registers (seen in the kernel log) but ignores them in this mode. So these tests do not show whether the readout or the link sets the shortest row.
+- The driver works out the frame length from the frame rate and the row time in the file. If the file promises shorter rows than the sensor makes, the frames get too long.
+- With the 14 mm lens the same measurement gives 16.656 ms, 60.04 fps.
+- The picture was only looked at in the preview, in a dark room, with 2001:8190 changed. It looked complete. Noise and brightness were not measured.
+
+**Not used:** the 10-bit 4:3 mode 8 has the time for 60 fps, but loses the 14 bits. Fewer rows of focus data with all 3072 picture rows was not tested. The registers that set the shortest row and the gap are not known.
+
+**Tools:** [driver/exp_hp9.py](driver/exp_hp9.py) builds a test file, [scripts/hp9.sh](scripts/hp9.sh) mounts it, measures, and puts the normal file back (`hvoff`), [scripts/rowtime.py](scripts/rowtime.py) reads the times. [scripts/clipavg.py](scripts/clipavg.py) averages the frames of a clip and gives brightness and noise, [scripts/clipgeo.py](scripts/clipgeo.py) compares two such averages and gives the crop and scale, also in the dark, from the fixed pattern of the sensor. The old files are in `driver/work/exp/hp9/before_c60`.
+
+**Pitfall:** after a deploy without mounting again, the camera still uses the old copy of a file. Writing into `/data/adb/x200u-camera-mod` then has no effect.
 
 #### How the selection rules are read
 
@@ -494,6 +563,22 @@ Stock has one setting, `pref_video_advanced_eis`. The app reads it for the digit
 - **How.** The class that draws the grid lines (`CameraPreviewCover`, `com.android.camera.ui.commonui.coverui.f` in `classes3.dex`) hears every camera state in every mode (`onModuleStateChange`) and every change of the preview's place (`M(Rect)`). At the start of a recording the mod adds a transparent view with a 4 dp (9 pixel) red frame to the same container (`camera_cover_layout`), below the focus frame and all buttons, and puts it on the preview area the app reports.
 - **When.** Shown in the states Recording, RecordingResume, RecordingCapturing (a photo while recording) and HitchcockRecording. Hidden in every other state, also while a recording is paused.
 - The border is only on the screen, the recorder never sees it.
+
+#### Zoom and lenses in Pro video (stock)
+
+Read on 2027-01-01 from the app, the driver files and earlier dumps of `media.camera`. The mod changes nothing here. Not tried on the phone.
+
+| | LOG off, up to 4K60 | LOG on |
+|---|---|---|
+| Camera the app opens | 2, all three lenses combined ("SAT"), seen at 4K60 (`bitdepth/pro/dc_logoff60.txt`) | one lens, for example 4 = 14 mm (`dc_logon60.txt`, the same on stock in `dc_stocklog.txt`) |
+| Zoom before recording | across all lenses | across all lenses, the app opens another camera at 1.5x and 3.7x |
+| Zoom while recording | across all lenses | only within the lens the clip started on, as digital zoom: 14 mm 0.6 to 1.5x, 35 mm 1.5 to 5x, 85 mm 3.7 to 20x |
+
+- **Where the app decides:** `VideoAdvancedZoomManager` (`pk/c.java`, `doConfigZoomPointList`) lists Wide, Master and Tele3P5x in LOG instead of SAT. `SettingDependManager.isNeedHighFpsNewZoom` is true in LOG, and `zoomui/base/d.java` then limits the zoom while recording.
+- **vivo has LOG on the combined camera for other models:** the same function uses SAT if `getAdvanceLogVersion` is 1. This phone has 2.
+- **Driver, in favour:** the rules in `PD2454.json` choose the LOG sensor mode per lens. The flag for the LOG pipeline (`m_enableDCG14bitOfflinePreview`) follows the app's LOG setting; no check for a single lens was found in the part that was read. With LOG off the combined camera already runs the 14-bit 4:3 modes.
+- **Driver, open:** the post-processing step asks for the DCG mode of the *logical* camera (`GetLogicalDeviceHDRDCGModeInfo`). Not known what it gets for camera 2, or whether the LOG pipeline takes frames from two sensors while the lens changes.
+- **Expected problems:** LOG at 4K60 already drops frames with one sensor, and colour and brightness can jump at the change of lens.
 
 #### Audio level in video (stock)
 
@@ -1039,6 +1124,42 @@ The scripts used for tests. `scripts/` also holds smaller helpers for disassembl
 | `scripts/strs.py` | Text search in program files |
 
 ## Test results
+
+### 85 mm at 60 fps with 3024 rows, 2027-01-02, 01:43 to 02:01
+
+Old = sensor files with 3072 rows, new = 3024 rows. First tested on a temporary mount, then installed. "Dark" is a black scene under the phone at ISO 12800, "photo" is a printed photo 40 cm away with the video light on, placed by the user.
+
+**Frame rate**
+
+| Clip | Old | New |
+|---|---|---|
+| LOG, 60 fps, 1/125, dark | 58.52 fps, 8 missing in 4.7 s (2027-01-01) | 60.00 fps, 10 missing in 5.7 s |
+| LOG, 60 fps, automatic shutter, dark | 58.52 fps, 7 missing in 6.7 s | 60.00 fps, 8 missing in 6.7 s |
+| LOG, 60 fps, photo | 58.51 fps, 1 missing in 4.7 s | 60.00 fps, 0 missing in 4.7 s |
+| LOG, 60 fps, photo, long | not recorded | 60.00 fps, 3 missing in 19.7 s, all other frames 16.57 to 16.77 ms apart |
+| LOG, 50 fps, dark | 50.00 fps, 5 missing in 3.7 s (2027-01-01) | 50.00 fps, 6 missing in 4.7 s |
+| LOG off, 60 fps, dark | 58.52 fps, 0 missing in 5.7 s | 60.00 fps, 0 missing in 5.7 s |
+| LOG off, 60 fps, photo | 58.52 fps, 0 missing in 3.7 s | 60.00 fps, 2 missing in 3.7 s |
+| LOG, 60 fps, after installing, dark | | 60.00 fps, 9 missing in 3.7 s |
+
+LOG drops more frames in the dark than in light, with both versions. That is the separate item in [Open work](#to-do).
+
+**Picture**
+
+| Check | Result |
+|---|---|
+| Size of the file | 4080x3072, no black bars, not stretched |
+| Crop, from the fixed pattern and from the photo | LOG on 1.0157 in both directions, LOG off 1.004, centred within 2.3 pixels |
+| Brightness, photo | LOG on 1.000, LOG off 0.992 of the old one |
+| Noise from frame to frame, middle, photo | LOG on 7.06 (old 8.43, 10-bit values), LOG off 1.30 (old 1.34) |
+| Noise from frame to frame, middle, dark | LOG on 14.57 (old 14.19), LOG off 0.33 (old 0.34) |
+| Detail, finest to coarse, against the old picture at the same size | LOG on 0.77, 0.86, 0.96, 0.99. LOG off 0.99, 1.00, 1.02, 1.01 |
+| Focus by tap on the photo | LOG on 2.227, LOG off 2.216 dioptres (old 2.221 and 2.217), sharp |
+| Photo while recording | LOG off saved at 4080x3072. LOG on refused by the app, as before |
+| Other modes | 30 fps on 85 mm in mode 23 with 3072 rows. 14 and 35 mm in their usual mode, 4096x3072 |
+| Crash records | none new (newest `tombstone_07`) |
+
+Real touches on the screen were logged during the tests, none fell into a measurement listed here.
 
 ### Back camera flash always starts off, 2027-01-01, 22:26 to 22:39
 
@@ -1717,8 +1838,16 @@ These cover readout mode, file format and stability. The newer tables above repl
 
 Newest first. An entry describes the state at that time, the sections above describe the state now.
 
+### 2027-01-02
+
+- **01:42 to 02:03: 85 mm at real 60 fps, tested and installed.** 60.00 fps with LOG on and off, 50.00 fps at 50. Focus, brightness and noise as before. All clips and settings put back, 16 test recordings deleted, the shutter in Pro video is automatic again. No driver crash. Results in [the tests](#85-mm-at-60-fps-with-3024-rows-2027-01-02-0143-to-0201).
+- **01:36 to 01:40: 85 mm at real 60 fps, built.** The user chose slightly fewer rows, with some room above 60 fps. `sensor_43.py` now reads 3024 rows in mode 12. Checked on the computer: the files for 14 and 35 mm come out the same as the installed ones, on 85 mm only modes 12 and 40 differ. The test on the phone did not start, because the phone was in use.
+- **01:30 to 01:34: Normal 85 mm files back, phone cleaned up.** The last test file had stayed mounted since 2027-01-01, 23:21, by mistake. In that time six RAW photos and a clip were taken (23:24 to 23:31). The test file only changes modes 12 and 40, so photos are not affected. The clip has 16.656 ms per frame, which 85 mm cannot do, so it is from another lens. Deleted: the three test clips, the test mounts, the settings copy `prefs_fps` and temporary files. The shutter in Pro video was left at 1/125, because the camera was in use. A last test with fewer rows of focus data was prepared and not run, for the same reason.
+
 ### 2027-01-01
 
+- **23:01 to 23:21: 85 mm at 60 fps in 4:3.** Three clips and 17 sensor timings measured. The shortest frame is 16.842 ms, 59.38 fps. The mod runs at 17.090 ms. Result in [85 mm at 60 fps in 4:3](#85-mm-at-60-fps-in-43). At 23:07 a failed copy emptied the 85 mm file in the mod's folder, it was put back within a minute and the camera did not use it. No new driver crash.
+- **22:45 to 22:53: Zoom across lenses in LOG, question of the user.** Read the app, the sensor rules, the driver and old dumps. Result in [Zoom and lenses in Pro video](#zoom-and-lenses-in-pro-video-stock). Nothing changed, nothing tested on the phone.
 - **21:50 to 22:45: Back camera flash always starts off (goal 25).** First built for the front camera by mistake of the request, corrected to the rear at 22:02. Another session worked on the layout at the same time and built and installed the app with both changes (898c541c, 22:22). Tested 22:26 to 22:39, all passed, results in [Back camera flash always starts off](#back-camera-flash-always-starts-off-2027-01-01-2226-to-2239). Found two older faults of the front camera after "Restore defaults", not fixed. The layout and the flash code were committed at 22:32 (a3a1705), this log entry is not committed.
   - Corrected: the saved value of the LOG switches under "The user's app settings".
 - **21:35 to 22:28: Layout of the 4:3 modes (goals 23 and 24).**
@@ -1965,7 +2094,7 @@ Read from the copy of 2026-12-27, 04:20, put back at 04:27. On 2027-01-01 the se
 |---|---|
 | The app opens | on the rear camera in Pro photo, 14 mm (read on 2027-01-01 from `prefs_0101b`) |
 | Pro photo | RAW (only the DNG), default resolution, automatic ISO, shutter and white balance, EV -0.7 on the rear and 0 on the front, flash off, one-tap flash on |
-| Pro video | LOG and LUT on for front and rear, automatic ISO and shutter, EV 0, default quality 4K 60 fps on the rear and 4K 30 fps on the front |
+| Pro video | LOG and LUT on for front and rear, automatic ISO and shutter (the shutter is at 1/125 since the tests of 2027-01-01), EV 0, default quality 4K 60 fps on the rear and 4K 30 fps on the front |
 | LOG switches | all processing steps off except sharpening and vignette correction (saved value 1111001, read on 2027-01-01) |
 | Stabilisation | optical on, digital off |
 | Sound of the shutter | off |
