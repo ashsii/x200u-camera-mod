@@ -41,7 +41,7 @@ o = d.b.index(c16(0, 0x640) + c16(3, 0xf00)); inv = bytes(d.b[o+8:o+14]); p0 = i
 assert inv[0] == 0x70 and inv[1] == 0x30 and inv[4] >> 4 == 3 and inv[5] == 0 and d.b[o+14:o+18] == sput(p0, m4k)
 call = lambda a, b: inv[:4] + bytes([a << 4 | p0, b])
 d.sub('film 1080p 1920x800 -> 1920x1440', c16(0, 0x320)+c16(2, 0x780)+call(2, 0)+sput(p0, m1080), c16(0, 0x5a0)+c16(2, 0x780)+call(2, 0)+sput(p0, m1080))
-d.sub('film 4K 3840x1600 -> 4080x3072', c16(0, 0x640)+c16(3, 0xf00)+call(3, 0)+sput(p0, m4k), c16(0, 0xff0)+c16(3, 0xc00)+call(0, 3)+sput(p0, m4k))
+d.sub('film 4K 3840x1600 -> 4032x3024', c16(0, 0x640)+c16(3, 0xf00)+call(3, 0)+sput(p0, m4k), c16(0, 0xfc0)+c16(3, 0xbd0)+call(0, 3)+sput(p0, m4k))
 d.sub('slot A: normal 4K -> IC 3072x1728', c16(0, 0x870)+call(3, 0)+sput(p0, v4k), c16(0, 0x6c0)+call(3, 0)+sput(p0, ic))
 d.sub('slot B: IC -> normal 4K 3840x2160', c16(0, 0xc00)+c16(1, 0x6c0)+call(0, 1)+sput(p0, ic), c16(0, 0xf00)+c16(1, 0x870)+call(0, 1)+sput(p0, v4k))
 out['classes3.dex'] = d.seal()

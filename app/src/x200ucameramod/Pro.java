@@ -38,7 +38,7 @@ public final class Pro {
     /** 4:3 recording size, or null to keep the stock size. */
     public static Size videoSize(ISettingManager m) {
         if (!video(m)) return null;
-        return "6".equals(m.getSettingValueFromKey("pref_video_advanced_quality_key")) ? new Size(1920, 1440) : new Size(4080, 3072);
+        return "6".equals(m.getSettingValueFromKey("pref_video_advanced_quality_key")) ? new Size(1920, 1440) : new Size(4032, 3024);
     }
     public static Size previewSize(ISettingManager m) { return video(m) ? new Size(1440, 1080) : null; }
     public static Rect previewArea(ISettingManager m) { return video(m) ? SizeUtil.getPreviewArea(0) : null; }

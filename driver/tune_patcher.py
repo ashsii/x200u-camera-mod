@@ -11,13 +11,14 @@ from pathlib import Path
 # input (stock) and the instruction that stores the last lookup value
 JOBS = {'com.qti.feature2.gs.sm8750.so': ('3d03a50a6ffaebd3', 0x13379C)}
 SCENE, FIRST = 77, 25
-MAP = {25: 8, 26: 10,  31: 6, 32: 8,  39: 9, 40: 16}      # 35, 14, 85 mm: added 30 and 60 fps modes -> stock Pro video modes
+MAP = {25: 8, 26: 10, 27: 8,  31: 6, 32: 8, 33: 6,  39: 9, 40: 16, 41: 9}      # 35, 14, 85 mm: added 30, 60 and video 30 fps modes -> stock Pro video modes
+LAST = max(MAP)
 OP = 0xB90077E0                                            # str w0, [sp, #0x74]
 CODE = [OP, 0xB9406FE8, 0x71000108 | 0x17 | SCENE << 10, 0x54000141,        # (original); ldr w8,[sp,#0x6c] (scene); cmp w8,#77; b.ne ret
-        0x79409BE8, 0x51000109 | FIRST << 10, 0x71003D3F, 0x540000C8,       # ldrh w8,[sp,#0x4c] (mode); sub w9,w8,#25; cmp w9,#15; b.hi ret
+        0x79409BE8, 0x51000109 | FIRST << 10, 0x7100013F | LAST - FIRST << 10, 0x540000C8,       # ldrh w8,[sp,#0x4c] (mode); sub w9,w8,#25; cmp w9,#16; b.hi ret
         0x100000CA, 0x38694949, 0x34000069,                                 # adr x10,table; ldrb w9,[x10,w9,uxtw]; cbz w9,ret
         0x79009BE9, 0x2A0903F3, 0xD65F03C0]                                 # strh w9,[sp,#0x4c]; mov w19,w9 (for the log); ret
-TABLE = bytes(MAP.get(FIRST + i, 0) for i in range(16))
+TABLE = bytes(MAP.get(FIRST + i, 0) for i in range(LAST - FIRST + 1 + 3 & ~3))
 
 def build(name, orig):
     sha, site = JOBS[name]; b = bytearray(orig); assert hashlib.sha256(b).hexdigest()[:16] == sha, name + ': unexpected input'

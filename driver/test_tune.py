@@ -6,7 +6,7 @@ import tune_patcher as T
 R = [globals()[f'UC_ARM64_REG_X{i}'] for i in range(29)]; SP = 0x10008000
 for name in T.JOBS:
     src = Path(sys.argv[1], name).read_bytes(); out = Path(sys.argv[2], name).read_bytes()
-    built, site, at = T.build(name, src); assert built == out, name; cave = range(at, at + 4*len(T.CODE) + 16)
+    built, site, at = T.build(name, src); assert built == out, name; cave = range(at, at + 4*len(T.CODE) + len(T.TABLE))
     changed = [i for i in range(0, len(src), 4) if src[i:i+4] != out[i:i+4]]; assert len(src) == len(out) and all(i == site or i in cave or i < 0x400 for i in changed)
     u = Uc(UC_ARCH_ARM64, UC_MODE_ARM); u.mem_map(0, len(out) + 0xFFF & ~0xFFF); u.mem_write(0, out); u.mem_map(0x10000000, 0x10000); n = 0
     for scene in [*range(0, 100), 255, 333, 0xFFFFFFFF]:

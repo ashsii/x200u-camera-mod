@@ -2,13 +2,15 @@
 
 A temporary modification of the stock vivo camera on the X200 Ultra. This file records what the mod does, how to use it, what has been tested and what is still open. Keep it current (see [AGENTS.md](AGENTS.md)).
 
-**Last updated:** 2027-01-02, 02:03 AEDT
+**Last updated:** 2027-01-02, 10:50 AEDT
 
 **State:**
 
-- **On the phone:** all 31 files, installed and tested. App 898c541c (114 hooks, since 2027-01-01, 22:22), `com.qti.chi.override.so` 91bedd96 (since 2026-12-27, 03:34). New since 2027-01-02, 02:00: the two sensor files for 85 mm, 5d808f73 and 986e6187 (`_cnc`).
-- **Latest work:** 85 mm now records real 60 fps in 4:3 (goal 26), 60.00 instead of 58.5 fps, with LOG on and off. It reads 3024 rows instead of 3072, also at 50 fps. In LOG the video is enlarged by 1.6 % to stay 4080x3072, which softens only the finest detail. See [85 mm at 60 fps in 4:3](#85-mm-at-60-fps-in-43) and the [test results](#85-mm-at-60-fps-with-3024-rows-2027-01-02-0143-to-0201).
-- **Not tested:** daylight, moving subjects and following focus, 1080p at 50/60 fps, other zoom levels than 3.7x, clips longer than 20 s, the telephoto extender.
+- **On the phone:** the installed mod, unchanged (31 files, app 898c541c). The trial files are no longer mounted. My test recordings are deleted and the camera settings are put back.
+- **Work in progress (goal 27):** all 4:3 video at the 4K setting as 4032x3024, cropped and never scaled. Photo modes must not change. The files are built and final, **not installed**. In the trial all rear lenses and the front were exactly 1:1, LOG on and off. See [4032x3024 video at 1:1](#4032x3024-video-at-11) and [the tests](#4032x3024-video-at-11-trial-2027-01-02-0224-to-0433).
+- **Open fault:** the first front LOG clip at 30 fps after a switch to the front missed up to 9 frames in 3 of 5 tries. The detailed driver log was on, which may be the cause. To be repeated without it.
+- **Not tested yet with the final files:** photos, autofocus, front at 1080p and with a photo while recording.
+- **Waiting for:** the phone is locked since 10:44, the remaining tests need it unlocked.
 
 ## Contents
 
@@ -86,6 +88,7 @@ What the user asked for, in order. "Not noted" means that the log has no time fo
 | 24 | In all open gate modes, photo and video: the picture closer to the top bar, and shutter speed, ISO and the other settings in the bottom bar, not on the picture. | 2027-01-01, about 21:50 | done, [Layout of the 4:3 modes](#layout-of-the-43-modes) |
 | 25 | The flash of the back cameras always starts off, with a setting: always off first, or the behaviour as it was. Back cameras only, the front stays as it is. | 2027-01-01, about 21:45, corrected from front to back about 21:57 | done, [Back camera flash always starts off](#back-camera-flash-always-starts-off) |
 | 26 | 85 mm at 60 fps in 4:3 must really reach 60 fps, steadily. A tiny bit less picture height is fine, 14 bits and quality must stay. | 2027-01-01, with the smaller height agreed on 2027-01-02, about 01:36 | done, [85 mm at 60 fps in 4:3](#85-mm-at-60-fps-in-43) |
+| 27 | Save all 4:3 video as 4032x3024. Crop the picture a little on all sensors, always 1:1, never scaled up or down. Only the video modes, photo modes must not change. | 2027-01-02, about 02:05 | in progress |
 
 ## Turning it on and off
 
@@ -218,6 +221,12 @@ All settings are in Settings, Pro features, unless stated.
 
 ### To do
 
+- [ ] **4032x3024 video at 1:1 on every lens** (goal 27, in progress). Built and final, see [4032x3024 video at 1:1](#4032x3024-video-at-11). Still to do, with the phone unlocked:
+  - [ ] First front LOG clips at 30 fps after a switch, 5 times without the driver log. If frames are missing, the same with the installed version.
+  - [ ] Front: 1080p, 24/25 fps with LOG off, photo while recording with LOG off.
+  - [ ] Autofocus on the rear with LOG off and on the front.
+  - [ ] Photos with the final front tuning file and the final `com.qti.feature2.gs.sm8750.so`. The comparison of 2027-01-02 was made before their last change.
+  - [ ] Install: `driver/stage`, `deploy.sh app`, 33 files instead of 31. Then correct the tables of files, sensor modes, formats and image tuning in this log.
 - [ ] **Pro video with LOG off on 35 mm is green in low light.** Found 2026-12-26, 18:45: green 2.00 times the mean of red and blue at 1/1000 s, ISO 12800, 4K60; 14 mm is neutral, 1.03. Cause most likely the same as for [photos](#black-level): `tune_patcher.py` lets it use the tuning of stock mode 10, whose black level rises to 1032, but the 14-bit readout stays at 1024. Not fixed, because it needs another way than for photos. 30 fps, 85 mm and stock not measured.
 - [ ] **LOG at 4K60: avoid the dropped frames.** Find out why the clips with stabilisation on 2026-12-25, 22:10 hardly dropped any. Not started.
 - [ ] **Camera driver crash with Rawr open,** 2026-12-26, 04:03:11 (`tombstone_28`): null pointer in `com.qti.chi.override.so`, reached from `ChiFeature2RealTimeMCX::SubmitRequestHandler`. Both files are patched by the mod. Rawr had been open for about 35 s in 4096x3072 RAW. Rawr was opened again for 42 s at 04:10 and then left the same way, without a crash. Not known whether it also happens on stock.
@@ -252,7 +261,6 @@ All settings are in Settings, Pro features, unless stated.
 
 ### On hold or for later
 
-- [ ] **85 mm at 50/60 fps in LOG without the enlargement:** save the video as 4032x3024, so that every pixel of the sensor stays one pixel. The app would need its own size for this lens and these frame rates. Offered to the user on 2027-01-02.
 - [ ] **Zoom across lenses while recording in LOG** (the user asked on 2027-01-01 whether it is possible, not ordered yet). First step: a test build that uses the combined camera in LOG, at 1080p30 or 4K30, and a look at whether the driver gives a right LOG picture or crashes. Then the change of lens while recording, dropped frames, colour and brightness on both sides of the change, stabilisation, 60 fps. See [Zoom and lenses in Pro video](#zoom-and-lenses-in-pro-video-stock).
 - [ ] **A level that follows how loud the surroundings are** (asked for on 2026-12-27, goal 20). Not started. Stock has no automatic gain, see [Audio level in video](#audio-level-in-video-stock).
 - [ ] **Full-height open gate in Video "Wide".** On hold, Video mode is switched off. The next step would be to find which driver pipeline fails when video HDR is off. A smaller step: turn standard stabilisation off in Wide, which should raise the coverage from about 60 % to at most 86 % (2632 of 3072 rows). Untested idea: in `EisAddition.isBackNormalEisOn`, swap the string `pref_fish_eye_status` for `pref_video_film_format`. What was tried: [Full height in Video "Wide"](#full-height-in-video-wide).
@@ -393,6 +401,29 @@ Timing at the receiver, about 36 frames each. "Picture" is the time from the sta
 **Tools:** [driver/exp_hp9.py](driver/exp_hp9.py) builds a test file, [scripts/hp9.sh](scripts/hp9.sh) mounts it, measures, and puts the normal file back (`hvoff`), [scripts/rowtime.py](scripts/rowtime.py) reads the times. [scripts/clipavg.py](scripts/clipavg.py) averages the frames of a clip and gives brightness and noise, [scripts/clipgeo.py](scripts/clipgeo.py) compares two such averages and gives the crop and scale, also in the dark, from the fixed pattern of the sensor. The old files are in `driver/work/exp/hp9/before_c60`.
 
 **Pitfall:** after a deploy without mounting again, the camera still uses the old copy of a file. Writing into `/data/adb/x200u-camera-mod` then has no effect.
+
+#### 4032x3024 video at 1:1
+
+**Goal:** 27. **State:** built and partly tested in a trial, not installed. **Tests:** [Trial](#4032x3024-video-at-11-trial-2027-01-02-0224-to-0433).
+
+- **Size:** [patch.py](patch.py) and `Pro.videoSize` give 4032x3024 at the 4K setting. The 1080p setting stays 1920x1440, which is scaled down by nature.
+- **Crop in the sensor:** [video_rows.py](driver/video_rows.py) lets the video modes read 3024 rows (24 fewer at the top and 24 at the bottom) instead of 3072. The image processor then cuts 4032 columns out of 4080 or 4096. Nothing is scaled. Modes that photos use too got a copy for video, the photo modes are unchanged byte for byte.
+
+| Lens | LOG on, up to 30 / 50 and 60 fps | LOG off, up to 30 / 50 and 60 fps | Photo |
+|---|---|---|---|
+| 14 mm | mode 10 / 5 | 33 (new) / 32 | 31 |
+| 35 mm | 12 / 5 | 27 (new) / 26 | 25 |
+| 85 mm | 23 / 12 | 41 (new) / 40 | 39 |
+| Front | 7 (new) / 16:9 only | 7 (new) / 16:9 only | 1 |
+
+- **Which mode is used:** [patch_selector.py](selector/patch_selector.py) gives Pro video its own rules. The driver accepts a mode whose ratio is within 49 of the asked `Ratio`, so an exact value does not separate 3024 rows (1354, 1349) from 3072 (1333, 1328). Video asks for 1390, photos for 1295.
+- **Front:** before this, 4K video read only 4080x2616 (mode 2) and was enlarged by about 17 %. The new mode 7 reads 4080x3024. Its focus data needed an own entry: the focus table is found through a key in the mode header, and the cropped picture holds focus pixels in 378 blocks of 8 rows with offset 0, not 382 with offset 8.
+- **Front, look of the picture:** the tuning files look entries up by sensor mode. A new mode without entries gets the default look, with more contrast and a warmer tone. [fronttune_patcher.py](driver/fronttune_patcher.py) copies everything mode 2 has (58 sets, LOG set included) to mode 7, and takes only the focus values from mode 1. Swapping the number 7 for 2 in `tune_patcher.py`, as for the other new modes, is not possible: that patch does not know the lens, and on 14 mm mode 7 is vivo's two-exposure 16:9 mode for HDR10+ and Dolby Vision.
+- **Front, side effect in very dim light:** mode 2's lens shading fades out earlier in the dark than the one used before, so the front exposes longer: in LOG up to 0.6 stops (1/33 instead of 1/50 s at about ISO 4000), with LOG off about 0.2. Mode 1's shading keeps the exposure but makes the edges brighter and noisier with LOG off, so it was not used. An own shading entry in the LOG set is ignored, because the sensor part of the pipeline uses the same set with LOG on and off.
+- **LOG off at 50 and 60 fps:** Qualcomm's lens alignment (QSAT) warps 14 and 85 mm onto the 35 mm picture, which scales them by 1.001 and 1.016. [qsol_patcher.py](driver/qsol_patcher.py) switches it off for 4032 wide video. The lenses are then lined up by vivo's own step, as at 30 fps.
+- **Photo while recording at 50 and 60 fps:** without QSAT the image processor has no output for the photo (port 9). The request is dropped, its buffer never comes back, and after 4 s the camera service aborts. Scene 0x401, which the driver uses at 24 to 30 fps, copies the video picture in software instead. `qsol_patcher.py` now gives that scene to 4032 wide video on the combined rear camera at 50 and 60 fps too (stock: 0x1300). LOG, 1080p and the front are unchanged.
+- **Proof of 1:1:** the driver log during a recording, `SetGenericPassScaleRatios` (both ratios 1.000000) and `PostStreamCropInfo` (crop and output 4032x3024, rest 0).
+- **Tried and dropped:** a crop in the app (`Pro.crop` in `ZoomedCropRegion`). Not needed: with the cropped sensor modes the picture is exactly 1:1 without it.
 
 #### How the selection rules are read
 
@@ -1125,6 +1156,41 @@ The scripts used for tests. `scripts/` also holds smaller helpers for disassembl
 
 ## Test results
 
+### 4032x3024 video at 1:1, trial, 2027-01-02, 02:24 to 04:33
+
+Dark room, lit photo in front of the phone. "1:1" means that the driver log shows both scale ratios as 1.000000 and a crop of 4032x3024.
+
+| Case | Result |
+|---|---|
+| LOG on, 30 fps, 14 / 35 / 85 mm, and 24 fps on 85 mm | exactly 1:1 |
+| LOG on, 4K60, 85 / 35 / 14 mm | exactly 1:1, 60.00 / 60.04 / 60.04 fps, 4 / 4 / 6 single frames missing of about 195 (dark, as before) |
+| LOG off, 30 fps, 14 / 35 / 85 mm | exactly 1:1 |
+| LOG off, 4K60 with lens switches, 40.7 s | exactly 1:1, 2,447 frames, none missing |
+| LOG off, 4K60 with a photo while recording, 85 / 35 / 14 mm | 60.00 / 60.04 / 60.04 fps, none missing, photos 3024x4032 saved. Before the fix: `tombstone_09` |
+| The same at 4K50 and 4K25, 85 mm | 50.00 and 25.00 fps, none missing, photos saved |
+| The same at 4K30, 85 mm | photo saved, 1 of 112 frames missing (driver log on) |
+| 1080p30 and 1080p60 on 85 mm, 1080p60 on 14 mm, with a photo | 30.00 / 59.74 / 60.04 fps, none missing, 1920x1440 |
+| 85 mm, LOG off, 4K30, installed against new | brightness 90.1 / 90.0, noise 1.25 / 1.17 |
+| Front, 4K30, LOG on and off | exactly 1:1, mode 7 |
+| Front, LOG off, brightness | installed 87.9, without the copied tuning 95.3, final 89.1 to 90.8, same look, focus sharp |
+| Front, LOG on, 24 and 25 fps | 24.00 and 24.94 fps, none missing |
+| Front, LOG on, 60 fps | 16:9, 3840x2160, 41 of about 222 frames missing. Same path as the installed version, **not compared with it** |
+| **Front, LOG on, 30 fps, first clip after a switch to the front** | final tuning with the driver log on: 0, 9, 9, 0, 5 frames missing. Installed version: 0, 0, 1, 0. Later clips: 0 of about 171, three times. **Open** |
+| Front, automatic exposure in LOG, dim room | installed ISO 3772 at 1/50 s, final about ISO 4000 at 1/33 s |
+
+Photos, new against installed. Made before the last change of the front tuning file and of `com.qti.feature2.gs.sm8750.so`, so a short repeat is open:
+
+| RAW photo | Light | Noise |
+|---|---|---|
+| 14 / 35 / 85 mm / front | 1.014 / 1.003 / 0.995 / 1.016 | 0.99 to 1.00 |
+| High Resolution, 35 / 85 mm | 1.002 / 1.004 | 0.994 / 1.000 |
+
+Sizes, black and white level are the same, 50 MP works on all four cameras, RAW+JPG saves both files.
+
+**Faults during the tests:** camera service crashes `tombstone_08` (03:15:25) and `tombstone_09` (03:27:19), both fixed. The camera app quit at 03:08:37 (first front mode, fixed) and at 03:59:14 ("getCameraIdList error": my test started the app while the camera driver was restarting). No crash after that.
+
+**On the computer, 10:48:** all 17 files built again from the sources, identical to the tested set. `test_gain.py`, `test_pdaf.py` and `test_tune.py` (6,901 cases) pass.
+
 ### 85 mm at 60 fps with 3024 rows, 2027-01-02, 01:43 to 02:01
 
 Old = sensor files with 3072 rows, new = 3024 rows. First tested on a temporary mount, then installed. "Dark" is a black scene under the phone at ISO 12800, "photo" is a printed photo 40 cm away with the video light on, placed by the user.
@@ -1840,6 +1906,11 @@ Newest first. An entry describes the state at that time, the sections above desc
 
 ### 2027-01-02
 
+- **10:42 to 10:50: clean state, files built again.** The user had used the phone at 10:39 and then asked to go on. The restart of the camera for the next test brought up the lock screen, so the tests stopped. Trial files taken off (31 installed files in place), 136 test files deleted (17,049 files remain in the camera folder, as before), camera settings put back (3 files), driver log off. All 17 files built again, identical to the tested set.
+- **03:44 to 04:33: look of the front camera, more tests.** The new front mode used the default look. First fix, a number swap in `tune_patcher.py`, dropped because 14 mm also has a mode 7. Final: a copy in the front tuning file (ecbc48ae). Tried mode 1's lens shading and an own entry for LOG, both dropped. More clips on the front and on all rear lenses, photo comparison, see [the tests](#4032x3024-video-at-11-trial-2027-01-02-0224-to-0433). Open: missing frames in the first front LOG clip. The test for that was interrupted at 04:33 and recorded nothing.
+- **03:29 to 03:42: crash fixed.** Cause: see [4032x3024 video at 1:1](#4032x3024-video-at-11). Scene 0x401 at 50 and 60 fps, `libvcf_configure.so` e64776dd. Photos while recording saved in 8 of 8 clips (4K60 on 14, 35 and 85 mm, 4K50, 4K25, 1080p30, 1080p60 on 14 and 85 mm), no frames missing, no new crash record.
+- **03:00 to 03:27: own video modes, front, QSAT off.** Video at first still took the photo modes (the ratio rule has a tolerance of 49). The front camera did not start with its new mode (app quit at 03:08:37) and crashed the camera service once (`tombstone_08`, 03:15:25, "Frame Size Error Expected 3008 Actual 3024"), both because of its focus data; fixed. With QSAT off, LOG off at 60 fps is exact. **A photo while recording at 4K60 with LOG off then crashed the camera service** (`tombstone_09`, 03:27:19), caused by my QSAT change. The phone was at 44.7 °C, pause until 03:30.
+- **02:05 to 02:54: 4032x3024 video, built and first trial.** Order of the user: all 4:3 video as 4032x3024, always 1:1, photo modes unchanged. First trial of the app about 02:17, tests from 02:24 to 02:54: LOG exact on all lenses at 30 fps, 14 and 35 mm at 60. LOG off at 60 fps was scaled by 1.001 on 14 mm and 1.016 on 85 mm.
 - **01:42 to 02:03: 85 mm at real 60 fps, tested and installed.** 60.00 fps with LOG on and off, 50.00 fps at 50. Focus, brightness and noise as before. All clips and settings put back, 16 test recordings deleted, the shutter in Pro video is automatic again. No driver crash. Results in [the tests](#85-mm-at-60-fps-with-3024-rows-2027-01-02-0143-to-0201).
 - **01:36 to 01:40: 85 mm at real 60 fps, built.** The user chose slightly fewer rows, with some room above 60 fps. `sensor_43.py` now reads 3024 rows in mode 12. Checked on the computer: the files for 14 and 35 mm come out the same as the installed ones, on 85 mm only modes 12 and 40 differ. The test on the phone did not start, because the phone was in use.
 - **01:30 to 01:34: Normal 85 mm files back, phone cleaned up.** The last test file had stayed mounted since 2027-01-01, 23:21, by mistake. In that time six RAW photos and a clip were taken (23:24 to 23:31). The test file only changes modes 12 and 40, so photos are not affected. The clip has 16.656 ms per frame, which 85 mm cannot do, so it is from another lens. Deleted: the three test clips, the test mounts, the settings copy `prefs_fps` and temporary files. The shutter in Pro video was left at 1/125, because the camera was in use. A last test with fewer rows of focus data was prepared and not run, for the same reason.

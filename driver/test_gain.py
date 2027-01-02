@@ -45,7 +45,7 @@ if __name__ == '__main__':
         for m in range(0, 45):
             for g in (lo, 2.0, 5.3, 15.9, 16.1, 90.5, 150.0, 256.0, 400.0):
                 for lines in (12, 2340, 3876):
-                    copy = m in (mode, mode+1); got = run(b, START[name], g, lines, 0.0, m, 4683, info(top))
+                    copy = m in (mode, mode+1, mode+2, mode+3); got = run(b, START[name], g, lines, 0.0, m, 4683, info(top))
                     want = run(a, START[name], g*16 if copy and not hp9 else g, lines, 0.0, m, 4683, info(16.0 if copy and hp9 else top))
                     if copy:
                         w = bytearray(want[0]); struct.pack_into('<f', w, 0, struct.unpack_from('<f', w, 0)[0]/(1 if hp9 else 16)); want = bytes(w), want[1]

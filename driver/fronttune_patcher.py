@@ -12,13 +12,20 @@ This adds, for the front sensor modes 1 to 4 (4:3, 4:3 cropped, 16:9, 16:9 at 60
   black level    the front's own values, written the way the LOG pipeline needs them, see black().
 Everything that is not listed (lens shading, focus, exposure, white balance) still comes from the front's own sets, and no
 existing entry changes. frontlog_patcher.py makes the driver ask for the set.
+Sensor mode 7 (4080x3024, added by video_rows.py for Pro video) gets everything that mode 2 has, LOG set included: 4K video used mode 2 before, so the
+look stays the same. Only focus (PDLib) comes from mode 1, which is the same readout with 48 more rows. Lens shading (lsc502_tfe_v2) stays the one of
+mode 2, which fades out earlier in the dark. With the one of mode 1 the edges got brighter and noisier in the dark. LOG cannot have its own: the sensor
+pipeline uses the same set with LOG on and off.
+Without entries mode 7 would get a default look.
 Usage: uv run --with numpy python driver/fronttune_patcher.py <front stock .bin> <35 mm stock .bin> <out .bin>"""
 import collections, hashlib, struct, sys, zlib
+from pathlib import Path
 import numpy as np
 
 FRONT, REAR = '12fc0ad0ff3864db', '0a2e433edc0d067b'
 REC, U = '<I32s6I', '<I'
 MODES = (1, 2, 3, 4)
+OTHER = {((2,), 'PDLib'): (1,)}                                                # mode 7: what does not come from mode 2
 LOG_CHAIN = ((5, 2, 2, 118, 77), (5, 2), ())                                    # where the 35 mm camera takes its LOG values from
 OFF = {'gamma152_ipe_v2': (), 'gamma152_ofe_v2': (), 'gamma162_ofe_ai_v2': (), 'gtm133_ofe_v2': (), 'gtm133_ofe_ai_v2': (),
        'ltm203_ipe_v2': range(12, 20), 'ltm203_ofe_v2': range(12, 20), 'tmc20_sw_v2': (10, 11, 16), 'tdl12_ipe_v2': (),
@@ -81,6 +88,15 @@ class Tuning:
     def record(s, top, name, w):
         d = s.sets[()][name]; group = s.N[d[4]][2]; i = max(r[0] for r in s.R) + 1
         s.R.append((i, d[1], d[2], d[3], top + group, len(s.S[1]), len(w)*4, i)); s.S[0].extend(struct.pack(REC, *s.R[-1])); s.S[1].extend(struct.pack(f'<{len(w)}I', *w))
+    def twin(s, src, dst, other):                                               # sensor mode dst = all entries of mode src; other = {(set, module): set to take it from}
+        new = {}; sets = {m: dict(v) for m, v in s.sets.items()}; assert (dst,) not in s.top
+        for m in sorted((m for m in s.top if m[0] == src), key=lambda m: (len(m), m)):
+            x = s.N[s.top[m]]; new[m] = s.node(m[-1] if m[1:] else dst, x[1] & 0xffff, new[m[:-1]] if m[1:] else x[3])
+        for m in new:
+            for name, r in {**sets.get(m, {}), **{n: sets[c][n] for (o, n), c in other.items() if o == m}}.items():
+                w = s.words(r); i = max(r[0] for r in s.R) + 1
+                s.R.append((i, r[1], r[2], r[3], new[m] + s.N[r[4]][2], len(s.S[1]), len(w)*4, i)); s.S[0].extend(struct.pack(REC, *s.R[-1])); s.S[1].extend(struct.pack(f'<{len(w)}I', *w))
+        return len(new)
     def save(s):
         h = bytearray(s.head); at = len(h)
         for k in (0, 3, 2, 1):
@@ -127,6 +143,10 @@ if __name__ == '__main__':
             w = rear.words(rear.sets[(5, 2, 2, 172)][n])
             for k in ids: w[k] = front.copy(rear, w[k], None, 0 if k == ids[-1] and len(ids) > 1 else None)
             front.record(mon, n, w)
-    out = front.save(); open(sys.argv[3], 'wb').write(out); sha = hashlib.sha256(out).hexdigest()[:16]
+    out = front.save(); Path(sys.argv[3]).write_bytes(out); front = Tuning(sys.argv[3], hashlib.sha256(out).hexdigest()[:16])   # read again, so that the LOG sets are copied too
+    print('mode 7 = mode 2:', front.twin(2, 7, OTHER), 'sets')
+    out = front.save(); Path(sys.argv[3]).write_bytes(out); sha = hashlib.sha256(out).hexdigest()[:16]
     t = Tuning(sys.argv[3], sha); assert all(bytes(t.S[k][:len(v)]) == v for k, v in old.items()), 'old content changed'
+    a, b = ({(m[1:], n): t.words(r) for m, v in t.sets.items() if m[:1] == (k,) for n, r in v.items()} for k in (2, 7)); assert len(a) > 200
+    a.update({(o[1:], n): t.words(t.sets[c][n]) for (o, n), c in OTHER.items()}); assert a == b
     print(sys.argv[3], sha, len(out), 'bytes,', len(t.N) - max(i for i in range(1, len(t.N)+1) if t.mode(i)[2:3] != (2,) ), 'new nodes'); print({m: len(v) for m, v in t.sets.items() if m[2:3] == (2,)})
